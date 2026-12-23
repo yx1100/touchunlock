@@ -8,13 +8,21 @@ struct OverviewPage: View {
     private var steps: [SetupStep] {
         let ready = model.isReady
         return [
-            SetupStep(
-                title: "Connect the device",
-                detail: ready
-                    ? String(localized: "\(model.deviceName ?? "Durian Touch") · firmware \(model.firmwareVersion ?? "…")")
-                    : String(localized: "Power on the device and keep it near the Mac."),
-                state: ready ? .done : .pending,
-                action: ready ? nil : StepAction(title: "Connect") { model.reconnect() }),
+            model.deviceStalled
+                ? SetupStep(
+                    title: "Connect the device",
+                    detail: String(localized: "The device connects but does not respond. Unplug it and plug it back in."),
+                    state: .warning,
+                    action: nil)
+                : SetupStep(
+                    title: "Connect the device",
+                    detail: ready
+                        ? (model.isFirmwareOutdated
+                            ? String(localized: "Firmware \(model.firmwareVersion ?? "…") is outdated. Update to \(AppModel.minimumFirmwareVersion).")
+                            : String(localized: "\(model.deviceName ?? "Durian Touch") · firmware \(model.firmwareVersion ?? "…")"))
+                        : String(localized: "Power on the device and keep it near the Mac."),
+                    state: ready ? (model.isFirmwareOutdated ? .warning : .done) : .pending,
+                    action: ready ? nil : StepAction(title: "Connect") { model.reconnect() }),
             SetupStep(
                 title: "Pair the Bluetooth keyboard",
                 detail: model.keyboardLinked
@@ -73,7 +81,7 @@ struct OverviewPage: View {
                 } else {
                     Label {
                         VStack(alignment: .leading, spacing: 6) {
-                            Text("Allow Device Control and Data Access so the app can tell when a window is asking for a password.")
+                            Text("Allow Device Control and Data Access so the app can find the active password field and type your password or shortcut when you touch the sensor.")
                                 .fixedSize(horizontal: false, vertical: true)
                             HStack(spacing: 12) {
                                 Button("Allow…") { model.requestAccessibilityPermission() }
@@ -91,6 +99,7 @@ struct OverviewPage: View {
             }
         }
         .formStyle(.grouped)
+        .onAppear { model.refreshSystemPermissions() }
     }
 
     // MARK: 顶部状态
@@ -99,9 +108,11 @@ struct OverviewPage: View {
         let state = model.bleState
         HStack(spacing: 14) {
             StatusGlyph(
-                systemName: allDone && model.isReady ? "checkmark.seal.fill" : state.symbol,
-                color: allDone && model.isReady ? .green : (model.isReady ? .accentColor : state.tint),
-                pulsing: state.isWorking)
+                systemName: model.deviceStalled ? "exclamationmark.triangle.fill"
+                    : (allDone && model.isReady ? "checkmark.seal.fill" : state.symbol),
+                color: model.deviceStalled ? .red
+                    : (allDone && model.isReady ? .green : (model.isReady ? .accentColor : state.tint)),
+                pulsing: !model.deviceStalled && state.isWorking)
             VStack(alignment: .leading, spacing: 2) {
                 Text(headline).font(.title3.weight(.semibold))
                 Text(subtitle).foregroundStyle(.secondary)
@@ -113,11 +124,13 @@ struct OverviewPage: View {
     }
 
     private var headline: String {
+        if model.deviceStalled { return String(localized: "Device not responding") }
         if model.isReady { return allDone ? String(localized: "Ready to unlock") : String(localized: "Device connected") }
         return model.bleState.title
     }
 
     private var subtitle: String {
+        if model.deviceStalled { return String(localized: "Unplug it and plug it back in.") }
         switch model.bleState {
         case .ready:
             let left = steps.filter { $0.state != .done }.count
@@ -131,6 +144,14 @@ struct OverviewPage: View {
     }
 
     @ViewBuilder private var headerAction: some View {
+        if model.deviceStalled {
+            EmptyView()
+        } else {
+            headerConnectAction
+        }
+    }
+
+    @ViewBuilder private var headerConnectAction: some View {
         switch model.bleState {
         case .unauthorized:
             Button("Open Privacy Settings…") { model.openBluetoothPrivacySettings() }

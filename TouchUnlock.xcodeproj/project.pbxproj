@@ -20,9 +20,9 @@
 		75F81A7450672D0E807AC91E /* FingerprintsPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0DE91383DB9A040AB3EC80A /* FingerprintsPage.swift */; };
 		8E73A387EFBFE17540A5A48B /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = 761DC2932D73F9453FF560D0 /* Components.swift */; };
 		98CDA5258177E8F600A9BC63 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = F8B2D066C5243AD9E95088EE /* AppIcon.icon */; };
+		99FEC13DF356446F8E412F45 /* PasswordFieldFinder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8135C07AF239B09459BEF0C0 /* PasswordFieldFinder.swift */; };
 		AC5F6C0F648E9C61451CBBB4 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = E590D4CF61C4643C4356D811 /* InfoPlist.xcstrings */; };
 		BBFF5FE2509B95A55F9C314D /* MacStateMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C6C39700A8DCB687BDDD937 /* MacStateMonitor.swift */; };
-		C44604AA2A6988F3E4FFEE9E /* FocusMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 339B344086C222526CD36BA7 /* FocusMonitor.swift */; };
 		D38578DC821C73DAF9BBEE97 /* DurianCore in Frameworks */ = {isa = PBXBuildFile; productRef = 4EE6E26968AC0C86A5AA6E45 /* DurianCore */; };
 		DAF4069943BA41F272887E17 /* TouchUnlockApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99C96B6CB7C1B46F65C48F3A /* TouchUnlockApp.swift */; };
 		DD046B9580BF127BD8F70B96 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A138F3D26BF414BA34C0DE9A /* RootView.swift */; };
@@ -31,13 +31,13 @@
 
 /* Begin PBXFileReference section */
 		0C6C39700A8DCB687BDDD937 /* MacStateMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacStateMonitor.swift; sourceTree = "<group>"; };
-		339B344086C222526CD36BA7 /* FocusMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusMonitor.swift; sourceTree = "<group>"; };
 		4346A28A9ED69F55872D4BA4 /* MenuBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarView.swift; sourceTree = "<group>"; };
 		4E3B50E3AF82A02A5D89E7E9 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		4EDD90AD0C0357524BA3E63E /* Shortcut.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shortcut.swift; sourceTree = "<group>"; };
 		64F66EB0142592E41EE4F059 /* SettingsPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsPage.swift; sourceTree = "<group>"; };
 		761DC2932D73F9453FF560D0 /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Components.swift; sourceTree = "<group>"; };
 		7B04E95E029C353FBA8B785A /* OverviewPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OverviewPage.swift; sourceTree = "<group>"; };
+		8135C07AF239B09459BEF0C0 /* PasswordFieldFinder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasswordFieldFinder.swift; sourceTree = "<group>"; };
 		860EBFE10DFF0CAAF4DB9F90 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
 		91BA8A72F67943047AF06702 /* PasswordPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasswordPage.swift; sourceTree = "<group>"; };
 		99C96B6CB7C1B46F65C48F3A /* TouchUnlockApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TouchUnlockApp.swift; sourceTree = "<group>"; };
@@ -92,10 +92,10 @@
 			isa = PBXGroup;
 			children = (
 				860EBFE10DFF0CAAF4DB9F90 /* AppModel.swift */,
-				339B344086C222526CD36BA7 /* FocusMonitor.swift */,
 				D1DAFF4533C0169E1179CD77 /* HUD.swift */,
 				D05F6D6E0C17B044D5EA2CC3 /* KeyboardLink.swift */,
 				0C6C39700A8DCB687BDDD937 /* MacStateMonitor.swift */,
+				8135C07AF239B09459BEF0C0 /* PasswordFieldFinder.swift */,
 				B07F5AF9A467C02C03179492 /* PasswordStore.swift */,
 				4EDD90AD0C0357524BA3E63E /* Shortcut.swift */,
 				99C96B6CB7C1B46F65C48F3A /* TouchUnlockApp.swift */,
@@ -213,13 +213,13 @@
 				FD351C3A218713143E3D7977 /* AppModel.swift in Sources */,
 				8E73A387EFBFE17540A5A48B /* Components.swift in Sources */,
 				75F81A7450672D0E807AC91E /* FingerprintsPage.swift in Sources */,
-				C44604AA2A6988F3E4FFEE9E /* FocusMonitor.swift in Sources */,
 				2640C812F58D21E758802B55 /* HUD.swift in Sources */,
 				6D7C9A1DA987C44678184137 /* KeyboardLink.swift in Sources */,
 				1436FD3DFDC77C9FCEEEF030 /* LogPage.swift in Sources */,
 				BBFF5FE2509B95A55F9C314D /* MacStateMonitor.swift in Sources */,
 				4F4974251FEA5C2DD0C3FFB7 /* MenuBarView.swift in Sources */,
 				1C1FF56ABCB3FABCABCB9D0D /* OverviewPage.swift in Sources */,
+				99FEC13DF356446F8E412F45 /* PasswordFieldFinder.swift in Sources */,
 				3BF4609A16C1C96870AF2174 /* PasswordPage.swift in Sources */,
 				03F7EF1BE98750CF9CE0EF62 /* PasswordStore.swift in Sources */,
 				DD046B9580BF127BD8F70B96 /* RootView.swift in Sources */,

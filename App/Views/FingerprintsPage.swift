@@ -72,7 +72,7 @@ struct FingerprintsPage: View {
                     } label: {
                         Label("Add Fingerprint", systemImage: "plus.circle.fill")
                     }
-                    .disabled(blocker != nil || model.enroll.isBusy || model.isRebinding)
+                    .disabled(blocker != nil || model.enroll.isBusy)
 
                     Spacer()
 
@@ -84,7 +84,7 @@ struct FingerprintsPage: View {
                     } label: {
                         Label("Test", systemImage: "hand.point.up.left")
                     }
-                    .disabled(blocker != nil || model.enroll.isBusy || model.isRebinding
+                    .disabled(blocker != nil || model.enroll.isBusy
                               || model.fingerprintTest != nil || ids.isEmpty)
                     .help(ids.isEmpty ? "Add a fingerprint first." : "Test the reader")
                 }
@@ -96,9 +96,6 @@ struct FingerprintsPage: View {
                             Button("Set Password") { go(.password) }.buttonStyle(.link)
                         }
                     }
-                } else if model.isRebinding {
-                    // 设备对密码写入的回包不带 id，两条链同时在飞会把结果认错。
-                    Text("Still updating the enrolled fingerprints. Try again in a moment.")
                 }
             }
         }
@@ -178,7 +175,6 @@ private struct FingerprintRow: View {
             }
             Spacer()
             Button("Password…", action: editPassword)
-                .disabled(!canEdit)
             Button("Shortcut…", action: editShortcut)
             Button(role: .destructive, action: delete) {
                 Image(systemName: "trash")
@@ -373,7 +369,7 @@ private struct FingerprintPasswordSheet: View {
         VStack(alignment: .leading, spacing: 14) {
             Label("Fingerprint \(id)", systemImage: "touchid")
                 .font(.headline)
-            Text("Types this password when a window is asking for one. The lock screen always uses the system password.")
+            Text("Types this password into the active password field when you touch this finger. Stored only in this Mac's keychain. The lock screen always uses the system password.")
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -403,7 +399,7 @@ private struct FingerprintPasswordSheet: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .keyboardShortcut(.defaultAction)
-                .disabled(input.isEmpty || invalid || !model.isReady)
+                .disabled(input.isEmpty || invalid)
             }
         }
         .padding(22)
@@ -443,12 +439,6 @@ struct EnrollSheet: View {
                    String(localized: "Step \(step) of \(total). Lift your finger, then place it again."))
             dots(done: step, total: total)
             Button("Cancel") { model.cancelEnroll() }.keyboardShortcut(.cancelAction)
-
-        case .binding:
-            glyph("key.fill", .orange, pulsing: true)
-            titles(String(localized: "Linking the Password"),
-                   String(localized: "Almost done."))
-            ProgressView().controlSize(.small)
 
         case .done(let id):
             glyph("checkmark.circle.fill", .green)

@@ -46,17 +46,6 @@
         }
       }
     },
-    "A panel appears after the device types a password or a manual test runs. The reader's light blinks while a window is asking for a password.": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "设备输入密码后或手动测试后会显示提示面板。有窗口在等待密码时，识别器指示灯闪烁。"
-          }
-        }
-      }
-    },
     "About": {
       "extractionState": "manual",
       "localizations": {
@@ -64,17 +53,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "关于"
-          }
-        }
-      }
-    },
-    "Add App…": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "添加应用…"
           }
         }
       }
@@ -134,13 +112,13 @@
         }
       }
     },
-    "Allow Device Control and Data Access so the app can tell when a window is asking for a password.": {
+    "Allow Device Control and Data Access so the app can find the active password field and type your password or shortcut when you touch the sensor.": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "请允许「设备控制和数据访问」，应用需要据此判断窗口是否在等待密码。"
+            "value": "请允许「设备控制和数据访问」，应用需要据此在按压传感器时查找密码框并输入密码或快捷键。"
           }
         }
       }
@@ -163,17 +141,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "允许…"
-          }
-        }
-      }
-    },
-    "Almost done.": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "马上就好。"
           }
         }
       }
@@ -244,17 +211,6 @@
         }
       }
     },
-    "Bluetooth is the only permission it requests.": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "只申请蓝牙一项权限。"
-          }
-        }
-      }
-    },
     "Cancel": {
       "extractionState": "manual",
       "localizations": {
@@ -262,17 +218,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "取消"
-          }
-        }
-      }
-    },
-    "Choose an app to ignore": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "选择要忽略的应用"
           }
         }
       }
@@ -464,6 +409,17 @@
         }
       }
     },
+    "Could not type the password into the field.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未能将密码输入到输入框中。"
+          }
+        }
+      }
+    },
     "Delete": {
       "extractionState": "manual",
       "localizations": {
@@ -526,6 +482,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "设备已连接"
+          }
+        }
+      }
+    },
+    "Device not responding": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设备没有响应"
           }
         }
       }
@@ -750,6 +717,28 @@
         }
       }
     },
+    "Firmware %@ is outdated. Update to %@ for full functionality.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "固件 %@ 版本过低，请升级到 %@ 以获得完整功能。"
+          }
+        }
+      }
+    },
+    "Firmware %@ is outdated. Update to %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "固件 %@ 版本过低，请升级到 %@。"
+          }
+        }
+      }
+    },
     "General": {
       "extractionState": "manual",
       "localizations": {
@@ -805,35 +794,13 @@
         }
       }
     },
-    "Ignored Apps": {
+    "Lets the app find the active password field and type your password or shortcut when you touch the sensor.": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "忽略的应用"
-          }
-        }
-      }
-    },
-    "Lets the app tell when a window is asking for a password. Without it only secure password prompts are recognized.": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "用于判断前台窗口是否在等待密码。未授权时只能识别安全密码输入框。"
-          }
-        }
-      }
-    },
-    "Linking the Password": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在关联密码"
+            "value": "用于在按压传感器时查找当前密码框，并输入密码或发出快捷键。"
           }
         }
       }
@@ -966,6 +933,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "不联网。应用不含任何网络代码。"
+          }
+        }
+      }
+    },
+    "No password field found.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前没有找到需要输入密码的输入框。"
           }
         }
       }
@@ -1179,17 +1157,6 @@
         }
       }
     },
-    "Password not typed: click the password field in the dialog first.": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "密码未输入：请先点一下弹窗里的密码框。"
-          }
-        }
-      }
-    },
     "Password saved for fingerprint %lld.": {
       "extractionState": "manual",
       "localizations": {
@@ -1295,7 +1262,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "识别到这根手指、且没有窗口在等密码时，按下此快捷键。"
+            "value": "识别到这根手指、且当前没有密码框时，按下此快捷键。"
           }
         }
       }
@@ -1307,17 +1274,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "隐私"
-          }
-        }
-      }
-    },
-    "Pulse the Reader's Light": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "有窗口等密码时闪灯"
           }
         }
       }
@@ -1351,17 +1307,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "已识别：%@"
-          }
-        }
-      }
-    },
-    "Remove": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "移除"
           }
         }
       }
@@ -1553,17 +1498,6 @@
         }
       }
     },
-    "Shortcut not sent: allow Device Control and Data Access first.": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "快捷键未发出：请先允许「设备控制和数据访问」。"
-          }
-        }
-      }
-    },
     "Shortcut: %@": {
       "extractionState": "manual",
       "localizations": {
@@ -1619,13 +1553,13 @@
         }
       }
     },
-    "Some fingerprints were not updated. Save the password again.": {
+    "Shows a brief panel after you touch the sensor. The reader blinks green on success and red if the password could not be entered or the finger is unknown.": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "有指纹没有更新成功，请重新保存一次密码。"
+            "value": "按压传感器后显示简短提示。密码成功输入时识别器闪绿灯，未能输入或未录入的手指闪红灯。"
           }
         }
       }
@@ -1641,17 +1575,6 @@
         }
       }
     },
-    "Still updating the enrolled fingerprints. Try again in a moment.": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在更新已录入指纹的密码，请稍后再试。"
-          }
-        }
-      }
-    },
     "Stop Testing": {
       "extractionState": "manual",
       "localizations": {
@@ -1663,13 +1586,13 @@
         }
       }
     },
-    "Stored on the device and typed after a fingerprint match. Saving also updates every enrolled fingerprint.": {
+    "Stored on the device for unlocking the lock screen, and in this Mac's keychain for password fields on the desktop.": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "密码保存在设备中，指纹匹配后由设备键入。保存时同步更新全部已录入指纹。"
+            "value": "密码保存在设备中用于锁屏解锁，并保存在本机钥匙串中用于桌面密码框输入。"
           }
         }
       }
@@ -1762,6 +1685,17 @@
         }
       }
     },
+    "The device connects but does not respond. Unplug it and plug it back in.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设备能连上但没有响应。请拔下设备再插上。"
+          }
+        }
+      }
+    },
     "The device did not confirm the password.": {
       "extractionState": "manual",
       "localizations": {
@@ -1773,13 +1707,13 @@
         }
       }
     },
-    "The device does not type a password while one of these apps is in front. The lock screen is not affected.": {
+    "The device did not start enrollment.": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "这些应用位于前台时，设备不会输入密码。锁屏不受影响。"
+            "value": "设备没有启动录入，请重试。"
           }
         }
       }
@@ -1817,6 +1751,39 @@
         }
       }
     },
+    "The device is responding again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设备已恢复响应。"
+          }
+        }
+      }
+    },
+    "The device is stuck and needs a restart. Unplug it and plug it back in.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设备卡住了，需要重启。请拔下设备再插上。"
+          }
+        }
+      }
+    },
+    "The device is stuck. Unplug it and plug it back in.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设备卡住了，请拔下再插上。"
+          }
+        }
+      }
+    },
     "The device rejected the password.": {
       "extractionState": "manual",
       "localizations": {
@@ -1846,17 +1813,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "仅在触达运行时，设备才会键入密码。请保持其运行，并开启「登录时打开」。"
-          }
-        }
-      }
-    },
-    "The fingerprint was enrolled, but binding the password failed.": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "指纹已录入，但关联密码失败。"
           }
         }
       }
@@ -2015,13 +1971,13 @@
         }
       }
     },
-    "Types this password when a window is asking for one. The lock screen always uses the system password.": {
+    "Types this password into the active password field when you touch this finger. Stored only in this Mac's keychain. The lock screen always uses the system password.": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "有窗口等待密码时输入此处设置的密码。锁屏一律使用系统密码。"
+            "value": "按压这根手指时，如果当前有密码输入框就会输入此密码。密码仅保存在本机钥匙串中。锁屏一律使用系统密码。"
           }
         }
       }
@@ -2070,6 +2026,17 @@
         }
       }
     },
+    "Unplug it and plug it back in.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请拔下设备再插上。"
+          }
+        }
+      }
+    },
     "Use 1 to %lld printable ASCII characters.": {
       "extractionState": "manual",
       "localizations": {
@@ -2110,6 +2077,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "在应用找不到设备时使用，例如曾在系统蓝牙里重新配对过。不会清除设备中的任何数据。"
+          }
+        }
+      }
+    },
+    "Uses Bluetooth to connect to the reader and Device Control and Data Access only when you touch the sensor.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用蓝牙连接识别器，仅在按压传感器时使用「设备控制和数据访问」。"
           }
         }
       }

@@ -37,34 +37,103 @@ struct Shortcut: Codable, Equatable {
 
     var display: String { keys.joined() }
 
-    /// 向系统发出这组按键。需要「辅助功能」授权，否则事件会被丢弃。
+    /// 向系统发出这组按键。使用独立 `.privateState` 事件源，避免物理键盘上
+    /// 恰好按着的修饰键串扰。需要「辅助功能」授权，否则事件会被丢弃。
     func post() {
+        let source = CGEventSource(stateID: .privateState)
         // NSEvent 与 CGEvent 的修饰键位相同。
         let flags = CGEventFlags(rawValue: UInt64(modifiers))
         for down in [true, false] {
-            guard let event = CGEvent(keyboardEventSource: nil, virtualKey: keyCode, keyDown: down) else { continue }
+            guard let event = CGEvent(keyboardEventSource: source, virtualKey: keyCode, keyDown: down) else { continue }
             event.flags = flags
             event.post(tap: .cghidEventTap)
         }
     }
 }
 
-/// 用系统按键事件把一段文字逐字打出来，再按回车。需要「辅助功能」授权。
+/// 用系统按键事件把一段文字逐字打入密码框，核对落入后再按回车。需要「辅助功能」授权。
+///
+/// 串行队列执行、使用 `.privateState` 事件源并清空 `flags`，避免连续按压导致字符交错
+/// 或被物理键盘上正按着的修饰键干扰。
 enum KeyTyper {
-    static func typeAndReturn(_ text: String) {
-        DispatchQueue.global(qos: .userInteractive).async {
-            for character in text {
-                let units = Array(String(character).utf16)
+    private static let queue = DispatchQueue(label: "local.touchunlock.keytyper", qos: .userInteractive)
+
+    /// 向已定位的密码框逐字输入密码，核对是否真正输入进去，确认后再按回车。
+    /// 返回 true 表示密码已确认输入并回车；false 表示未能输入（此时不按回车）。
+    @MainActor
+    static func typePassword(_ password: String, into target: PasswordFieldFinder.Target) async -> Bool {
+        guard !password.isEmpty else { return false }
+
+        if case .secureField(_, let needsFocusDelay) = target, needsFocusDelay {
+            try? await Task.sleep(for: .milliseconds(40))
+        }
+
+        let beforeCount: Int?
+        if case .secureField(let field, _) = target {
+            beforeCount = PasswordFieldFinder.characterCount(of: field)
+        } else {
+            beforeCount = nil
+        }
+
+        let postedAll = await postCharacters(password)
+        guard postedAll else { return false }
+
+        // 给目标控件一点时间处理刚投递完的按键事件。
+        try? await Task.sleep(for: .milliseconds(50))
+
+        // 校验密码是否真的落进了密码框。
+        let delivered: Bool
+        switch target {
+        case .secureField(let field, _):
+            if let before = beforeCount, let after = PasswordFieldFinder.characterCount(of: field) {
+                // 正常情况下字符数增加；若原先已有选中内容被替换，则至少等于本次输入长度。
+                delivered = after > before || (before > 0 && after >= password.count)
+            } else {
+                delivered = PasswordFieldFinder.verifyStillTargeted(target)
+            }
+        case .authDialog, .secureInput:
+            delivered = PasswordFieldFinder.verifyStillTargeted(target)
+        }
+
+        guard delivered else { return false }
+        await postReturnKey()
+        return true
+    }
+
+    private static func postCharacters(_ text: String) async -> Bool {
+        await withCheckedContinuation { continuation in
+            queue.async {
+                let source = CGEventSource(stateID: .privateState)
+                var ok = true
+                for character in text {
+                    let units = Array(String(character).utf16)
+                    for down in [true, false] {
+                        guard let event = CGEvent(keyboardEventSource: source, virtualKey: 0, keyDown: down) else {
+                            ok = false
+                            continue
+                        }
+                        event.flags = []
+                        event.keyboardSetUnicodeString(stringLength: units.count, unicodeString: units)
+                        event.post(tap: .cghidEventTap)
+                    }
+                    usleep(12_000)
+                }
+                continuation.resume(returning: ok)
+            }
+        }
+    }
+
+    private static func postReturnKey() async {
+        await withCheckedContinuation { continuation in
+            queue.async {
+                let source = CGEventSource(stateID: .privateState)
+                usleep(40_000)
                 for down in [true, false] {
-                    guard let event = CGEvent(keyboardEventSource: nil, virtualKey: 0, keyDown: down) else { continue }
-                    event.keyboardSetUnicodeString(stringLength: units.count, unicodeString: units)
+                    guard let event = CGEvent(keyboardEventSource: source, virtualKey: 36, keyDown: down) else { continue }
+                    event.flags = []
                     event.post(tap: .cghidEventTap)
                 }
-                usleep(12_000)
-            }
-            usleep(60_000)
-            for down in [true, false] {
-                CGEvent(keyboardEventSource: nil, virtualKey: 36, keyDown: down)?.post(tap: .cghidEventTap)
+                continuation.resume()
             }
         }
     }

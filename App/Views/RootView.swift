@@ -141,12 +141,21 @@ private struct SidebarStatus: View {
     var body: some View {
         HStack(spacing: 8) {
             Circle()
-                .fill(model.bleState.tint)
+                .fill(model.deviceStalled ? Color.red : model.bleState.tint)
                 .frame(width: 8, height: 8)
             VStack(alignment: .leading, spacing: 1) {
-                Text(model.bleState.title)
-                    .font(.callout)
-                if model.isReady, let version = model.firmwareVersion {
+                if model.deviceStalled {
+                    // 设备卡死时连接状态会在「正在连接」「已连接」之间来回跳，没有参考价值，直接说该做什么。
+                    Text("Device not responding")
+                        .font(.callout)
+                    Text("Unplug it and plug it back in.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                } else {
+                    Text(model.bleState.title)
+                        .font(.callout)
+                }
+                if !model.deviceStalled, model.isReady, let version = model.firmwareVersion {
                     Text("Firmware \(version)")
                         .font(.caption)
                         .foregroundStyle(.secondary)

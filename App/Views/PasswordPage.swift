@@ -45,7 +45,7 @@ struct PasswordPage: View {
             } header: {
                 Text("Unlock Password")
             } footer: {
-                Text("Stored on the device and typed after a fingerprint match. Saving also updates every enrolled fingerprint.")
+                Text("Stored on the device for unlocking the lock screen, and in this Mac's keychain for password fields on the desktop.")
             }
 
             Section {

@@ -1,7 +1,6 @@
-import DurianCore
 import AppKit
+import DurianCore
 import SwiftUI
-import UniformTypeIdentifiers
 
 struct SettingsPage: View {
     let model: AppModel
@@ -40,35 +39,17 @@ struct SettingsPage: View {
             } header: {
                 Text("Permissions")
             } footer: {
-                Text("Lets the app tell when a window is asking for a password. Without it only secure password prompts are recognized.")
+                Text("Lets the app find the active password field and type your password or shortcut when you touch the sensor.")
             }
 
             Section {
                 Toggle(isOn: Binding(get: { model.showHUD }, set: { model.showHUD = $0 })) {
                     Label("Show On-Screen Notifications", systemImage: "bell.badge")
                 }
-                Toggle(isOn: Binding(get: { model.showIndicator }, set: { model.showIndicator = $0 })) {
-                    Label("Pulse the Reader's Light", systemImage: "light.beacon.max")
-                }
             } header: {
                 Text("Feedback")
             } footer: {
-                Text("A panel appears after the device types a password or a manual test runs. The reader's light blinks while a window is asking for a password.")
-            }
-
-            Section {
-                ForEach(model.ignoredApps, id: \.self) { id in
-                    LabeledContent {
-                        Button("Remove") { model.removeIgnoredApp(id) }
-                    } label: {
-                        ignoredAppLabel(id)
-                    }
-                }
-                Button("Add App…") { chooseIgnoredApp() }
-            } header: {
-                Text("Ignored Apps")
-            } footer: {
-                Text("The device does not type a password while one of these apps is in front. The lock screen is not affected.")
+                Text("Shows a brief panel after you touch the sensor. The reader blinks green on success and red if the password could not be entered or the finger is unknown.")
             }
 
             Section {
@@ -114,8 +95,6 @@ struct SettingsPage: View {
                 Text("Needed only when the reader has to learn this Mac again, for example after it was forgotten in Bluetooth settings.")
             }
 
-            // 用可折叠 Section 而不是 DisclosureGroup：后者的内容会被缩进到标签列下方，
-            // 只剩正文一半的宽度，中英文长句都要折行。Section 展开后是标准表单行，占满宽度。
             Section(isExpanded: $showPairingHelp) {
                 pairingStep(1, "Press and hold the button on the reader for 3 seconds.")
                 pairingStep(2, "The light blinks quickly to confirm pairing mode.")
@@ -131,7 +110,7 @@ struct SettingsPage: View {
 
             Section {
                 privacyRow("wifi.slash", "No network access. The app contains no networking code.")
-                privacyRow("antenna.radiowaves.left.and.right", "Bluetooth is the only permission it requests.")
+                privacyRow("lock.shield", "Uses Bluetooth to connect to the reader and Device Control and Data Access only when you touch the sensor.")
                 privacyRow("key.fill", "The password copy stays in this Mac's keychain.")
                 privacyRow("text.alignleft", "The log never contains passwords.")
             } header: {
@@ -145,32 +124,13 @@ struct SettingsPage: View {
             }
         }
         .formStyle(.grouped)
+        .onAppear { model.refreshSystemPermissions() }
         .confirmationDialog("Search for the device again?", isPresented: $confirmForget, titleVisibility: .visible) {
             Button("Search Again") { model.forgetDevice() }
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("The app restarts its search. Nothing on the device is erased.")
         }
-    }
-
-    private func ignoredAppLabel(_ bundleID: String) -> some View {
-        let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID)
-        return Label {
-            Text(verbatim: url.map { FileManager.default.displayName(atPath: $0.path).replacingOccurrences(of: ".app", with: "") } ?? bundleID)
-        } icon: {
-            Image(nsImage: url.map { NSWorkspace.shared.icon(forFile: $0.path) } ?? NSImage())
-                .resizable().frame(width: 20, height: 20)
-        }
-    }
-
-    private func chooseIgnoredApp() {
-        let panel = NSOpenPanel()
-        panel.allowedContentTypes = [.application]
-        panel.directoryURL = URL(fileURLWithPath: "/Applications")
-        panel.message = String(localized: "Choose an app to ignore")
-        panel.allowsMultipleSelection = true
-        guard panel.runModal() == .OK else { return }
-        panel.urls.forEach(model.addIgnoredApp(at:))
     }
 
     private func privacyRow(_ symbol: String, _ text: LocalizedStringKey) -> some View {
@@ -181,7 +141,6 @@ struct SettingsPage: View {
         }
     }
 
-    /// 配对步骤：编号用圆形徽标，比单纯的右对齐数字更清楚，也不会随行宽错位。
     private func pairingStep(_ index: Int, _ text: LocalizedStringKey) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Text(verbatim: "\(index)")
