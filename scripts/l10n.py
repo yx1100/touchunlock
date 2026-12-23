@@ -26,7 +26,7 @@ ZH = {
     "Stop Testing": "结束测试",
     "Password not typed: allow Device Control and Data Access first.": "密码未输入：请先允许「设备控制和数据访问」。",
     "Could not type the password into the field.": "未能将密码输入到输入框中。",
-    "No password field found.": "当前没有找到需要输入密码的输入框。",
+    "No password field found.": "当前没有检测到密码输入框！",
     "The device did not start enrollment.": "设备没有启动录入，请重试。",
     "Firmware %@ is outdated. Update to %@ for full functionality.": "固件 %@ 版本过低，请升级到 %@ 以获得完整功能。",
     "Firmware %@ is outdated. Update to %@.": "固件 %@ 版本过低，请升级到 %@。",

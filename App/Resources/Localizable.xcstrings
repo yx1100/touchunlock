@@ -943,7 +943,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "当前没有找到需要输入密码的输入框。"
+            "value": "当前没有检测到密码输入框！"
           }
         }
       }
