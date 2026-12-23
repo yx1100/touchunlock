@@ -61,6 +61,18 @@ enum Page: String, CaseIterable, Identifiable {
     }
 }
 
+/// 不可见的工具栏占位项。macOS 26 上还要去掉它的玻璃底，否则右上角会露出一道细线。
+private struct TitlePlaceholder: ToolbarContent {
+    var body: some ToolbarContent {
+        if #available(macOS 26, *) {
+            ToolbarItem(placement: .primaryAction) { Color.clear.frame(width: 1, height: 1) }
+                .sharedBackgroundVisibility(.hidden)
+        } else {
+            ToolbarItem(placement: .primaryAction) { Color.clear.frame(width: 1, height: 1) }
+        }
+    }
+}
+
 struct RootView: View {
     let model: AppModel
     @State private var page: Page? = .overview
@@ -80,6 +92,7 @@ struct RootView: View {
                 }
             }
             .navigationSplitViewColumnWidth(min: 170, ideal: 190, max: 240)
+            .toolbar(removing: .sidebarToggle)
             .safeAreaInset(edge: .bottom, spacing: 0) { SidebarStatus(model: model) }
         } detail: {
             let current = page ?? .overview
@@ -93,6 +106,8 @@ struct RootView: View {
                 }
             }
             .navigationTitle(current.title)
+            // 去掉边栏按钮后工具栏会变空，标题随之缩成小号窗口标题；放一个不可见的占位项保持原来的大标题。
+            .toolbar { TitlePlaceholder() }
         }
         .overlay(alignment: .bottom) {
             // 测试面板优先：它不自动消失，必须由用户点叉结束。
@@ -126,12 +141,21 @@ private struct SidebarStatus: View {
     var body: some View {
         HStack(spacing: 8) {
             Circle()
-                .fill(model.bleState.tint)
+                .fill(model.deviceStalled ? Color.red : model.bleState.tint)
                 .frame(width: 8, height: 8)
             VStack(alignment: .leading, spacing: 1) {
-                Text(model.bleState.title)
-                    .font(.callout)
-                if model.isReady, let version = model.firmwareVersion {
+                if model.deviceStalled {
+                    // 设备卡死时连接状态会在「正在连接」「已连接」之间来回跳，没有参考价值，直接说该做什么。
+                    Text("Device not responding")
+                        .font(.callout)
+                    Text("Unplug it and plug it back in.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                } else {
+                    Text(model.bleState.title)
+                        .font(.callout)
+                }
+                if !model.deviceStalled, model.isReady, let version = model.firmwareVersion {
                     Text("Firmware \(version)")
                         .font(.caption)
                         .foregroundStyle(.secondary)

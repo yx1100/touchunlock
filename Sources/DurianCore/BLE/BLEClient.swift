@@ -9,23 +9,44 @@ public enum BLEState: Equatable, Sendable {
     case ready       // 已订阅通知，可以发送请求
 }
 
-public enum BLEError: Error, Equatable {
+public enum BLEError: Error, Equatable, Sendable {
     case notReady
     case payloadTooLarge(Int)
+}
+
+/// 一次写入的结果。
+public enum WriteResult: Equatable, Sendable {
+    /// 设备确认收到。
+    case delivered
+    /// 设备或系统明确报错（例如设备忙不过来时的「Resources are insufficient」）。
+    case failed(String)
+    /// 超时还没有回报。写入可能稍后才落地，也可能丢了。
+    case timedOut
+    /// 链路断开，写入没有结果。
+    case linkLost
+
+    public var isDelivered: Bool { self == .delivered }
+}
+
+/// 设备「连得上却不干活」的迹象。设备内部出问题后（推测是内存耗尽）会出现这种状态：
+/// 链路能建立，但请求都没有回应，只能断电重启。
+public enum DeviceStall: Equatable, Sendable {
+    /// 链路已经建立，但查找服务、订阅通知在超时内没有完成。
+    case setupTimedOut
 }
 
 /// 一次写入的完成凭据。`didWriteValueFor` 与超时先到者触发，只触发一次。
 /// CoreBluetooth 按顺序回报写入结果，所以队列可以按先进先出配对。
 private final class WriteTicket {
     private var fired = false
-    private let action: () -> Void
+    private let action: (WriteResult) -> Void
 
-    init(_ action: @escaping () -> Void) { self.action = action }
+    init(_ action: @escaping (WriteResult) -> Void) { self.action = action }
 
-    func fire() {
+    func fire(_ result: WriteResult) {
         guard !fired else { return }
         fired = true
-        action()
+        action(result)
     }
 }
 
@@ -44,6 +65,12 @@ public final class BLEClient: NSObject {
     static let scanPause: TimeInterval = 3
     /// 写入确认的最长等待时间，超时按失败处理，免得调用方永远等下去。
     static let writeTimeout: TimeInterval = 1
+    /// 直连记住的设备最多等多久。CoreBluetooth 的 connect 永不超时，设备不接受连接时
+    /// 会一直停在「正在连接」，所以到点就取消，改为扫描。
+    static let connectTimeout: TimeInterval = 8
+    /// 在飞写入凭据上限。超限时拒绝新写入而不摘除旧凭据，保证 `writeTickets` 与
+    /// CoreBluetooth `didWriteValueFor` 严格按 1:1 FIFO 配对。
+    static let maxPendingWrites = 16
 
     public private(set) var state: BLEState = .idle {
         didSet { if state != oldValue { onStateChange?(state) } }
@@ -52,6 +79,8 @@ public final class BLEClient: NSObject {
 
     public var onStateChange: ((BLEState) -> Void)?
     public var onEvent: ((DeviceEvent) -> Void)?
+    /// 观察到设备卡死的迹象。只是迹象，要不要提示由调用方结合其他信号判断。
+    public var onStall: ((DeviceStall) -> Void)?
     /// 日志行。永远不含密码；调用方也不应往里写。
     public var onLog: ((String) -> Void)?
     /// 仅供探测工具：收到的每个完整报文的原始 JSON。可能含密码，应用不要设置。
@@ -71,6 +100,15 @@ public final class BLEClient: NSObject {
     private var writeLimit = BLEClient.maxWrite
     private var warnedAboutWriteLimit = false
     private var scanTimeout: DispatchWorkItem?
+    /// 刚被「忘记」的设备。它作为蓝牙键盘仍连在系统上，不跳过的话会被
+    /// `retrieveConnectedPeripherals` 立刻找回来。扫描一轮仍没找到别的设备时清掉，
+    /// 让只有这一块设备的用户还能连回去。
+    private var forgottenID: UUID?
+    private var connectTimeoutWork: DispatchWorkItem?
+    /// 当前这次连接是否已经走到 `didConnect`。超时时据此区分「连不上」和「连上了但设备不回应」。
+    private var linkEstablished = false
+    /// 直连超时过一次后，下一轮先扫描而不是再直连同一台。
+    private var preferScan = false
 
     public override init() { super.init() }
 
@@ -89,7 +127,12 @@ public final class BLEClient: NSObject {
     public func stop() {
         wantsConnection = false
         stopScan()
-        if let p = peripheral { central?.cancelPeripheralConnection(p) }
+        connectTimeoutWork?.cancel()
+        connectTimeoutWork = nil
+        if let p = peripheral {
+            p.delegate = nil
+            central?.cancelPeripheralConnection(p)
+        }
         peripheral = nil
         rx = nil; tx = nil
         finishPendingWrites()
@@ -98,6 +141,8 @@ public final class BLEClient: NSObject {
 
     /// 忘记记住的设备并重新扫描（换了一块设备时用）。
     public func forgetDevice() {
+        forgottenID = peripheral?.identifier
+            ?? UserDefaults.standard.string(forKey: Self.savedIDKey).flatMap(UUID.init(uuidString:))
         UserDefaults.standard.removeObject(forKey: Self.savedIDKey)
         let wasRunning = wantsConnection
         stop()
@@ -105,20 +150,20 @@ public final class BLEClient: NSObject {
     }
 
     /// `quiet` 用于心跳这类高频报文：不写日志，免得把日志冲掉。
-    /// `completion` 在写入被设备确认、链路断开或超时后回调一次，用来在断开前等写入落地。
+    /// `completion` 在写入被设备确认、报错、链路断开或超时后回调一次，带上结果。
     public func send(_ request: DeviceRequest, quiet: Bool = false,
-                     completion: (() -> Void)? = nil) throws {
+                     completion: ((WriteResult) -> Void)? = nil) throws {
         if !quiet { onLog?("send \(request)") }
         try write(try request.packet(), completion: completion)
     }
 
     /// 发送任意报文。探测工具用它试未确认的取值。日志只记类型字段，不记 message。
-    public func send(packet: PacketData, completion: (() -> Void)? = nil) throws {
+    public func send(packet: PacketData, completion: ((WriteResult) -> Void)? = nil) throws {
         onLog?("send raw messageType=\(packet.messageType) ble=\(packet.bleMessageType) pw=\(packet.pwMessageType) fp=\(packet.fpMessageType) debug=\(packet.debugMessageType) messageBytes=\(packet.message.utf8.count)")
         try write(packet, completion: completion)
     }
 
-    private func write(_ packet: PacketData, completion: (() -> Void)? = nil) throws {
+    private func write(_ packet: PacketData, completion: ((WriteResult) -> Void)? = nil) throws {
         guard state == .ready, let p = peripheral, let rx else { throw BLEError.notReady }
         let data = try packet.encoded()
         guard data.count <= Self.maxWrite else { throw BLEError.payloadTooLarge(data.count) }
@@ -128,37 +173,48 @@ public final class BLEClient: NSObject {
             onLog?("packet \(data.count) bytes exceeds the negotiated write length \(writeLimit), relying on a long write")
         }
         // 每条写入都挂一张凭据：即使调用方不关心结果，也要占住队列位次，
-        // 否则后面写入的凭据会被这条写入的结果提前认领。
-        let ticket = WriteTicket(completion ?? {})
+        // 否则后面写入的凭据会被这条写入的结果提前认领。超时只触发凭据、不出队，
+        // 位次一直留到这条写入真正回报（或链路断开）为止。
+        // 队列已满时拒绝新写入而不摘掉旧凭据，避免后续 didWriteValueFor 错位。
+        if writeTickets.count >= Self.maxPendingWrites {
+            onLog?("write queue full (\(writeTickets.count) pending), dropping write")
+            completion?(.failed("write queue full"))
+            return
+        }
+        let ticket = WriteTicket(completion ?? { _ in })
         writeTickets.append(ticket)
-        if writeTickets.count > 16 { writeTickets.removeFirst().fire() }
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.writeTimeout) { [weak self] in
             self?.expire(ticket)
         }
         p.writeValue(data, for: rx, type: .withResponse)
     }
 
-    /// 超时的凭据要从队列里摘掉，不然下一次写入结果会配错。
+    /// 超时只让调用方继续，凭据留在队列里：这条写入的 `didWriteValueFor` 迟早还会到，
+    /// 若先摘掉，迟到的回报就会认领下一条写入的凭据，让它的 completion 提前触发。
     private func expire(_ ticket: WriteTicket) {
-        if let index = writeTickets.firstIndex(where: { $0 === ticket }) {
-            writeTickets.remove(at: index)
-        }
-        ticket.fire()
+        ticket.fire(.timedOut)
     }
 
     /// 链路没了：所有等待中的调用方立即继续，不阻塞退出流程。
     private func finishPendingWrites() {
         let pending = writeTickets
         writeTickets.removeAll()
-        pending.forEach { $0.fire() }
+        pending.forEach { $0.fire(.linkLost) }
     }
 
     // MARK: 连接流程
 
     private func connectOrScan() {
         guard wantsConnection, let central, central.state == .poweredOn, peripheral == nil else { return }
+        if preferScan {
+            preferScan = false
+            onLog?("scanning instead of reconnecting directly")
+            startScan()
+            return
+        }
 
-        if let p = central.retrieveConnectedPeripherals(withServices: [Self.serviceUUID]).first {
+        if let p = central.retrieveConnectedPeripherals(withServices: [Self.serviceUUID])
+            .first(where: { $0.identifier != forgottenID }) {
             onLog?("found already-connected peripheral")
             connect(p); return
         }
@@ -193,6 +249,7 @@ public final class BLEClient: NSObject {
         scanTimeout = nil
         guard wantsConnection, state == .searching else { return }
         onLog?("no device found in \(Int(Self.scanWindow))s, scanning again later")
+        forgottenID = nil
         central?.stopScan()
         state = .idle
         reconnectLater(after: Self.scanPause)
@@ -204,7 +261,22 @@ public final class BLEClient: NSObject {
         p.delegate = self
         deviceName = p.name
         state = .connecting
+        linkEstablished = false
         central?.connect(p, options: nil)
+        connectTimeoutWork?.cancel()
+        let work = DispatchWorkItem { [weak self, weak p] in
+            guard let self, let p, p === self.peripheral, self.state == .connecting else { return }
+            self.onLog?("connect timed out after \(Int(Self.connectTimeout))s, cancelling")
+            if self.linkEstablished { self.onStall?(.setupTimedOut) }
+            p.delegate = nil
+            self.central?.cancelPeripheralConnection(p)
+            self.peripheral = nil; self.rx = nil; self.tx = nil
+            self.state = .idle
+            self.preferScan = true
+            self.reconnectLater(after: 1)
+        }
+        connectTimeoutWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.connectTimeout, execute: work)
     }
 
     private func resetReassembler() {
@@ -231,6 +303,9 @@ extension BLEClient: CBCentralManagerDelegate {
         case .unsupported: state = .unsupported
         default:
             // poweredOff / resetting / unknown：连接已失效，等恢复后重来。
+            connectTimeoutWork?.cancel()
+            connectTimeoutWork = nil
+            peripheral?.delegate = nil
             peripheral = nil; rx = nil; tx = nil
             finishPendingWrites()
             state = .poweredOff
@@ -241,12 +316,16 @@ extension BLEClient: CBCentralManagerDelegate {
                                advertisementData: [String: Any], rssi RSSI: NSNumber) {
         let services = advertisementData[CBAdvertisementDataServiceUUIDsKey] as? [CBUUID] ?? []
         let name = advertisementData[CBAdvertisementDataLocalNameKey] as? String ?? p.name
-        guard services.contains(Self.serviceUUID) || name == Self.advertisedName else { return }
+        guard services.contains(Self.serviceUUID) || name == Self.advertisedName,
+              p.identifier != forgottenID else { return }
         onLog?("discovered \(name ?? "device")")
         connect(p)
     }
 
     public func centralManager(_ central: CBCentralManager, didConnect p: CBPeripheral) {
+        guard p === peripheral else { return }
+        forgottenID = nil
+        linkEstablished = true
         UserDefaults.standard.set(p.identifier.uuidString, forKey: Self.savedIDKey)
         deviceName = p.name ?? deviceName
         onLog?("connected, discovering services")
@@ -254,13 +333,26 @@ extension BLEClient: CBCentralManagerDelegate {
     }
 
     public func centralManager(_ central: CBCentralManager, didFailToConnect p: CBPeripheral, error: Error?) {
+        guard p === peripheral else { return }
+        connectTimeoutWork?.cancel()
+        connectTimeoutWork = nil
+        p.delegate = nil
         onLog?("connect failed: \(error?.localizedDescription ?? "unknown")")
         peripheral = nil
         state = .idle
         if wantsConnection { reconnectLater(after: 2) }
     }
 
+    /// 只处理当前这台外设的断开。`stop()` 之后才到的旧连接断开回报若照单全收，
+    /// 会把已经换上的新连接清掉、提前放掉它的写入凭据。
     public func centralManager(_ central: CBCentralManager, didDisconnectPeripheral p: CBPeripheral, error: Error?) {
+        guard p === peripheral else {
+            onLog?("ignored a disconnect from a connection that was already closed")
+            return
+        }
+        connectTimeoutWork?.cancel()
+        connectTimeoutWork = nil
+        p.delegate = nil
         onLog?("disconnected\(error.map { ": \($0.localizedDescription)" } ?? "")")
         peripheral = nil; rx = nil; tx = nil
         resetReassembler()
@@ -274,6 +366,7 @@ extension BLEClient: CBCentralManagerDelegate {
 
 extension BLEClient: CBPeripheralDelegate {
     public func peripheral(_ p: CBPeripheral, didDiscoverServices error: Error?) {
+        guard p === peripheral else { return }
         guard let service = p.services?.first(where: { $0.uuid == Self.serviceUUID }) else {
             onLog?("service not found: \(error?.localizedDescription ?? "no error")")
             central?.cancelPeripheralConnection(p)
@@ -283,6 +376,7 @@ extension BLEClient: CBPeripheralDelegate {
     }
 
     public func peripheral(_ p: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?) {
+        guard p === peripheral else { return }
         rx = service.characteristics?.first { $0.uuid == Self.rxUUID }
         tx = service.characteristics?.first { $0.uuid == Self.txUUID }
         guard rx != nil, let tx else {
@@ -294,16 +388,24 @@ extension BLEClient: CBPeripheralDelegate {
     }
 
     public func peripheral(_ p: CBPeripheral, didUpdateNotificationStateFor c: CBCharacteristic, error: Error?) {
-        if let error { onLog?("subscribe failed: \(error.localizedDescription)"); return }
+        guard p === peripheral else { return }
+        if let error {
+            onLog?("subscribe failed: \(error.localizedDescription)")
+            central?.cancelPeripheralConnection(p)
+            return
+        }
         guard c.uuid == Self.txUUID, c.isNotifying else { return }
         resetReassembler()
         writeLimit = p.maximumWriteValueLength(for: .withResponse)
         warnedAboutWriteLimit = false
+        connectTimeoutWork?.cancel()
+        connectTimeoutWork = nil
         onLog?("ready (write limit \(writeLimit))")
         state = .ready
     }
 
     public func peripheral(_ p: CBPeripheral, didUpdateValueFor c: CBCharacteristic, error: Error?) {
+        guard p === peripheral else { return }
         guard c.uuid == Self.txUUID, let data = c.value else { return }
         do {
             if let packet = try reassembler.feed(data) { onEvent?(DeviceEvent(packet)) }
@@ -315,8 +417,11 @@ extension BLEClient: CBPeripheralDelegate {
     }
 
     public func peripheral(_ p: CBPeripheral, didWriteValueFor c: CBCharacteristic, error: Error?) {
+        guard p === peripheral else { return }
         if let error { onLog?("write failed: \(error.localizedDescription)") }
         // 写入结果按顺序回报，队首就是这次写入的凭据。
-        if !writeTickets.isEmpty { writeTickets.removeFirst().fire() }
+        if !writeTickets.isEmpty {
+            writeTickets.removeFirst().fire(error.map { .failed($0.localizedDescription) } ?? .delivered)
+        }
     }
 }

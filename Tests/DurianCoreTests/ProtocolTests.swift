@@ -107,6 +107,43 @@ private func chunks(of packet: String, session: Int, size: Int) -> [Data] {
         for c in first.dropFirst() { out = try r.feed(c) ?? out }
         #expect(out == nil)
     }
+
+    @Test func sessionMetadataChangeResetsIncompleteSession() throws {
+        var r = ChunkReassembler()
+        // 先喂一条多片会话的第 0 片（未完成）
+        let oldChunks = chunks(of: packet, session: 5, size: 40)
+        #expect(try r.feed(oldChunks[0]) == nil)
+        // 同一 sessionId 换成另一条单片报文：应重置会话而不是沿用旧的 totalChunks
+        let fresh = #"{"messageType":6}"#
+        let single = chunks(of: fresh, session: 5, size: 256)
+        let out = try r.feed(single[0])
+        #expect(out == PacketData(messageType: 6))
+    }
+
+    @Test func negativeTotalLengthIsMalformed() {
+        var r = ChunkReassembler()
+        let env = #"{"sessionId":1,"totalLength":-1,"chunkIndex":0,"totalChunks":1,"isLastChunk":1,"packetDataStr":"x"}"#
+        #expect(throws: ChunkError.malformed) { try r.feed(json(env)) }
+    }
+
+    @Test func concurrentEncodeDecodeIsThreadSafe() async throws {
+        try await withThrowingTaskGroup(of: Void.self) { group in
+            for i in 0..<32 {
+                group.addTask {
+                    var state = MacState()
+                    state.isScreenLocked = (i % 2 == 0)
+                    state.allowsTyping = state.isScreenLocked
+                    let req = DeviceRequest.reportMacState(state)
+                    let data = try req.packet().encoded()
+                    let decoded = try PacketData.decode(data)
+                    #expect(decoded.messageType == Domain.password)
+                    let ev = DeviceEvent(PacketData(messageType: Domain.fingerprint, fp: 15, message: #"{"matchId":\#(i)}"#))
+                    #expect(ev == .identified(matchId: i))
+                }
+            }
+            try await group.waitForAll()
+        }
+    }
 }
 
 @Suite struct RequestTests {

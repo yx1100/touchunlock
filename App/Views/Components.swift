@@ -111,9 +111,7 @@ struct ToastView: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
         .frame(maxWidth: 420)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(.separator))
-        .shadow(color: .black.opacity(0.12), radius: 10, y: 3)
+        .modifier(FloatingPanelBackground())
         .accessibilityElement(children: .combine)
     }
 }
@@ -153,9 +151,7 @@ struct FingerprintTestPanel: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
         .frame(maxWidth: 460)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(.separator))
-        .shadow(color: .black.opacity(0.12), radius: 10, y: 3)
+        .modifier(FloatingPanelBackground())
         .accessibilityElement(children: .combine)
     }
 
@@ -165,6 +161,22 @@ struct FingerprintTestPanel: View {
         case .matched(let id): return String(localized: "Recognized: \(name(id))")
         case .unmatched: return String(localized: "This finger is not enrolled.")
         case .timedOut: return String(localized: "No finger was detected.")
+        }
+    }
+}
+
+/// 窗口内悬浮面板背景：macOS 26 起统一使用 Liquid Glass，与 HUD 保持一致；旧系统退回毛玻璃。
+private struct FloatingPanelBackground: ViewModifier {
+    private let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+
+    func body(content: Content) -> some View {
+        if #available(macOS 26.0, *) {
+            content.glassEffect(.regular, in: shape)
+        } else {
+            content
+                .background(.regularMaterial, in: shape)
+                .overlay(shape.strokeBorder(.separator))
+                .shadow(color: .black.opacity(0.12), radius: 10, y: 3)
         }
     }
 }

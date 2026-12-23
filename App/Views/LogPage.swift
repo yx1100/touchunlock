@@ -9,8 +9,8 @@ struct LogPage: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 2) {
-                        ForEach(Array(model.logLines.enumerated()), id: \.offset) { _, line in
-                            Text(line)
+                        ForEach(model.logLines) { entry in
+                            Text(entry.text)
                                 .font(.system(.caption, design: .monospaced))
                                 .textSelection(.enabled)
                                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -24,7 +24,7 @@ struct LogPage: View {
                         ContentUnavailableView("No Log Entries", systemImage: "text.alignleft")
                     }
                 }
-                .onChange(of: model.logLines.count) {
+                .onChange(of: model.logLines.last?.id) {
                     proxy.scrollTo("end", anchor: .bottom)
                 }
             }
@@ -38,7 +38,7 @@ struct LogPage: View {
             ToolbarItemGroup {
                 Button {
                     NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString(model.logLines.joined(separator: "\n"), forType: .string)
+                    NSPasteboard.general.setString(model.logLines.map(\.text).joined(separator: "\n"), forType: .string)
                 } label: {
                     Label("Copy Log", systemImage: "doc.on.doc")
                 }

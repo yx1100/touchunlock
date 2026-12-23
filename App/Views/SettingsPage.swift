@@ -1,3 +1,4 @@
+import AppKit
 import DurianCore
 import SwiftUI
 
@@ -10,7 +11,7 @@ struct SettingsPage: View {
     var body: some View {
         Form {
             Section {
-                Label("The device types the password only while this app is running. When the app is not running, touching the sensor does nothing.", systemImage: "checkmark.shield.fill")
+                Label("The device types the password only while this app is running.", systemImage: "checkmark.shield.fill")
                     .foregroundStyle(.secondary)
             } header: {
                 Text("How It Works")
@@ -31,27 +32,24 @@ struct SettingsPage: View {
                     LabeledContent {
                         Button("Open System Settings…") { model.openAccessibilitySettings() }
                     } label: {
-                        Text("Already said no once?")
+                        Text("Already denied once?")
                             .foregroundStyle(.secondary)
                     }
                 }
             } header: {
                 Text("Permissions")
             } footer: {
-                Text("TouchUnlock reads whether the frontmost window is asking for a password, so the reader types only when there is somewhere to type. Without this permission it can still notice secure password prompts, but not every password field. You will find the switch in System Settings → Privacy & Security → Device Control and Data Access.")
+                Text("Lets the app find the active password field and type your password or shortcut when you touch the sensor.")
             }
 
             Section {
                 Toggle(isOn: Binding(get: { model.showHUD }, set: { model.showHUD = $0 })) {
                     Label("Show On-Screen Notifications", systemImage: "bell.badge")
                 }
-                Toggle(isOn: Binding(get: { model.showIndicator }, set: { model.showIndicator = $0 })) {
-                    Label("Pulse the Reader's Light", systemImage: "light.beacon.max")
-                }
             } header: {
                 Text("Feedback")
             } footer: {
-                Text("A small panel appears at the top of the screen after the device types a password, and after a manual test from the Fingerprints page. The reader's light blinks slowly while a window is asking for a password, so you know the reader will type when you touch it.")
+                Text("Shows a brief panel after you touch the sensor. The reader blinks green on success and red if the password could not be entered or the finger is unknown.")
             }
 
             Section {
@@ -74,14 +72,14 @@ struct SettingsPage: View {
                     Label("Bluetooth Settings", systemImage: "wave.3.right")
                 }
                 LabeledContent {
-                    Button("Forget", role: .destructive) { confirmForget = true }
+                    Button("Search Again") { confirmForget = true }
                 } label: {
-                    Label("Forget This Device", systemImage: "link.badge.plus")
+                    Label("Search for the Device Again", systemImage: "arrow.clockwise")
                 }
             } header: {
                 Text("Device")
             } footer: {
-                Text("Forgetting only makes the app look for a device again. It does not erase anything on the device.")
+                Text("Use this when the app cannot find the device, for example after pairing it again in Bluetooth settings. Nothing on the device is erased.")
             }
 
             Section {
@@ -91,32 +89,29 @@ struct SettingsPage: View {
                 } label: {
                     Label("Pair with This Mac", systemImage: "link")
                 }
-
-                // 折叠起来：配对是一次性设置，平时不该占着版面。
-                DisclosureGroup(isExpanded: $showPairingHelp) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        pairingStep(1, "Press and hold the button on the reader for more than 3 seconds.")
-                        pairingStep(2, "The light starts blinking quickly, which means it is in pairing mode.")
-                        pairingStep(3, "Pairing mode lasts about a minute, and a short press ends it early.")
-                        Label("Pairing again replaces the device this reader was bound to before.", systemImage: "exclamationmark.triangle")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                    .padding(.top, 6)
-                    .padding(.leading, 2)
-                } label: {
-                    Label("Enter Pairing Mode", systemImage: "light.beacon.max")
-                }
             } header: {
                 Text("Advanced")
             } footer: {
-                Text("Only needed when the reader has to learn this Mac again, for example after forgetting it in Bluetooth settings.")
+                Text("Needed only when the reader has to learn this Mac again, for example after it was forgotten in Bluetooth settings.")
+            }
+
+            Section(isExpanded: $showPairingHelp) {
+                pairingStep(1, "Press and hold the button on the reader for 3 seconds.")
+                pairingStep(2, "The light blinks quickly to confirm pairing mode.")
+                pairingStep(3, "Pairing mode lasts about a minute; a short press ends it early.")
+                Label("Pairing replaces the device this reader was bound to before.",
+                      systemImage: "exclamationmark.triangle.fill")
+                    .font(.callout)
+                    .foregroundStyle(.orange)
+                    .listRowBackground(Color.orange.opacity(0.10))
+            } header: {
+                Label("Enter Pairing Mode", systemImage: "light.beacon.max")
             }
 
             Section {
-                privacyRow("wifi.slash", "No network access. The app has no networking code.")
-                privacyRow("antenna.radiowaves.left.and.right", "Bluetooth is the only permission it asks for.")
-                privacyRow("key.fill", "The password copy stays in the keychain of this Mac.")
+                privacyRow("wifi.slash", "No network access. The app contains no networking code.")
+                privacyRow("lock.shield", "Uses Bluetooth to connect to the reader and Device Control and Data Access only when you touch the sensor.")
+                privacyRow("key.fill", "The password copy stays in this Mac's keychain.")
                 privacyRow("text.alignleft", "The log never contains passwords.")
             } header: {
                 Text("Privacy")
@@ -129,11 +124,12 @@ struct SettingsPage: View {
             }
         }
         .formStyle(.grouped)
-        .confirmationDialog("Forget this device?", isPresented: $confirmForget, titleVisibility: .visible) {
-            Button("Forget Device", role: .destructive) { model.forgetDevice() }
+        .onAppear { model.refreshSystemPermissions() }
+        .confirmationDialog("Search for the device again?", isPresented: $confirmForget, titleVisibility: .visible) {
+            Button("Search Again") { model.forgetDevice() }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("The app will search for a device again.")
+            Text("The app restarts its search. Nothing on the device is erased.")
         }
     }
 
@@ -145,16 +141,17 @@ struct SettingsPage: View {
         }
     }
 
-    /// 配对步骤：编号与正文按第一行基线对齐，编号列定宽，多行文本不缩进错位。
     private func pairingStep(_ index: Int, _ text: LocalizedStringKey) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
             Text(verbatim: "\(index)")
                 .font(.caption.weight(.semibold).monospacedDigit())
                 .foregroundStyle(.secondary)
-                .frame(width: 10, alignment: .trailing)
+                .frame(width: 20, height: 20)
+                .background(Circle().fill(Color.secondary.opacity(0.14)))
             Text(text)
                 .font(.callout)
                 .fixedSize(horizontal: false, vertical: true)
         }
+        .padding(.vertical, 2)
     }
 }
