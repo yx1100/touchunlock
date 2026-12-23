@@ -34,7 +34,7 @@ final class HUD {
     var isEnabled = true
 
     private var panel: NSPanel?
-    private var hosting: NSHostingView<HUDContent>?
+    private var controller: NSHostingController<HUDContent>?
     private var hideTask: Task<Void, Never>?
 
     private let visibleDuration = Duration.milliseconds(1800)
@@ -42,11 +42,16 @@ final class HUD {
     func show(_ text: String, kind: HUDKind) {
         guard isEnabled else { return }
         let panel = panel ?? makePanel()
-        let hosting = hosting ?? makeHosting()
-        hosting.rootView = HUDContent(text: text, kind: kind)
-        panel.contentView = hosting
+        let controller = controller ?? makeController()
+        controller.rootView = HUDContent(text: text, kind: kind)
+        if panel.contentView !== controller.view {
+            panel.contentView = controller.view
+        }
 
-        panel.setContentSize(hosting.fittingSize)
+        let raw = controller.sizeThatFits(in: CGSize(width: 520, height: 200))
+        let size = NSSize(width: ceil(raw.width), height: ceil(raw.height))
+        controller.view.frame = NSRect(origin: .zero, size: size)
+        panel.setContentSize(size)
         position(panel)
         panel.alphaValue = 0
         panel.orderFrontRegardless()
@@ -90,11 +95,15 @@ final class HUD {
         return panel
     }
 
-    private func makeHosting() -> NSHostingView<HUDContent> {
-        let hosting = NSHostingView(rootView: HUDContent(text: "", kind: .info))
-        hosting.translatesAutoresizingMaskIntoConstraints = true
-        self.hosting = hosting
-        return hosting
+    private func makeController() -> NSHostingController<HUDContent> {
+        let controller = NSHostingController(rootView: HUDContent(text: "", kind: .info))
+        // NSPanel 的尺寸由 show() 显式通过 sizeThatFits 设定，必须清空 sizingOptions，
+        // 避免 NSHostingView 在 updateConstraints 期间反向向 NSWindow 推送约束更新，
+        // 与 macOS 26/27 的 .glassEffect 形成无限 Update Constraints 循环导致 NSGenericException 崩溃。
+        controller.sizingOptions = []
+        controller.view.translatesAutoresizingMaskIntoConstraints = true
+        self.controller = controller
+        return controller
     }
 
     /// 放在鼠标所在那块屏幕的正中央；那块屏通常就是用户正在看的那块。
@@ -119,7 +128,7 @@ private struct HUDContent: View {
                 .foregroundStyle(kind.tint)
             Text(text)
                 .font(.system(size: 13, weight: .medium))
-                .fixedSize(horizontal: false, vertical: true)
+                .fixedSize()
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 13)
