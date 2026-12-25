@@ -34,22 +34,14 @@ public struct PacketData: Codable, Equatable, Sendable {
         message = try c.decodeIfPresent(String.self, forKey: .message) ?? ""
     }
 
-    // 编解码器复用实例。BLE 回调固定在主队列（CBCentralManager 用 .main 创建），
-    // 应用侧与探测工具也都是单线程调用，所以共享同一个实例是安全的；
-    // 原先每次编解码都新建一个，心跳期间每秒要建两次。
-    private static let decoder = JSONDecoder()
-    private static let encoder: JSONEncoder = {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
-        return encoder
-    }()
-
     public static func decode(_ data: Data) throws -> PacketData {
-        try decoder.decode(PacketData.self, from: data)
+        try JSONDecoder().decode(PacketData.self, from: data)
     }
 
     public func encoded() throws -> Data {
-        try Self.encoder.encode(self)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+        return try encoder.encode(self)
     }
 }
 

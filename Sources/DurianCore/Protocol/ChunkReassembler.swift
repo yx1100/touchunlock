@@ -35,21 +35,23 @@ public struct ChunkReassembler {
     /// 内容可能含密码（pw=2 回显、fp=25），只给调用方主动开启的调试用途，应用本身不设置。
     public var onRawPacket: ((String) -> Void)?
 
-    /// 复用解码器：设备每条通知都走这里，没必要每次新建。
-    private static let decoder = JSONDecoder()
-
     /// 喂入一条通知。凑齐一整包时返回解码后的 `PacketData`，否则返回 nil。
     public mutating func feed(_ notification: Data) throws -> PacketData? {
-        let env = try Self.decoder.decode(ChunkEnvelope.self, from: notification)
-        guard env.totalChunks > 0, (0..<env.totalChunks).contains(env.chunkIndex) else {
+        let env = try JSONDecoder().decode(ChunkEnvelope.self, from: notification)
+        guard env.totalChunks > 0, env.totalLength >= 0, (0..<env.totalChunks).contains(env.chunkIndex) else {
             throw ChunkError.malformed
         }
 
         let id = env.sessionId
-        var session = sessions[id] ?? Session(total: env.totalChunks, length: env.totalLength)
-        if sessions[id] == nil {
-            order.append(id)
-            if order.count > Self.maxSessions { sessions[order.removeFirst()] = nil }
+        var session: Session
+        if let existing = sessions[id], existing.total == env.totalChunks, existing.length == env.totalLength {
+            session = existing
+        } else {
+            if sessions[id] == nil {
+                order.append(id)
+                if order.count > Self.maxSessions { sessions[order.removeFirst()] = nil }
+            }
+            session = Session(total: env.totalChunks, length: env.totalLength)
         }
         session.parts[env.chunkIndex] = env.packetDataStr
 

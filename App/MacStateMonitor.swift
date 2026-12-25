@@ -3,31 +3,25 @@ import CoreGraphics
 import DurianCore
 import LocalAuthentication
 
-/// 收集要上报给设备的 7 项 Mac 状态（docs/BLE-PROTOCOL.md 第 4 节），状态变化时回调。
+/// 收集要上报给设备的 Mac 系统状态（docs/BLE-PROTOCOL.md 第 4 节），状态变化时回调。
+///
+/// 纯系统通知驱动，不做任何轮询；`allowsTyping` 由 `AppModel` 根据锁屏/屏保状态计算，
+/// 避免 `MacStateMonitor` 与 `AppModel` 双向重入导致重复下发 `pw=10`。
 @MainActor
 final class MacStateMonitor {
     private(set) var state = MacState()
     var onChange: ((MacState) -> Void)?
 
+    private var started = false
     private var locked = false
     private var displaySleep = false
     private var systemSleep = false
     private var screensaver = false
-    /// 武装位：应用是否允许设备现在键入。由 AppModel 按锁屏状态与前台焦点判定后写入。
-    private var allowsTyping = false
     private var observers: [(NotificationCenter, NSObjectProtocol)] = []
-    /// 复用同一个 LAContext。状态每次变化都会重算，而新建一个 LAContext 会白白加载
-    /// LocalAuthentication 并分配一批对象；这个查询的答案是稳定的，不需要新上下文。
-    private let biometrics = LAContext()
-
-    /// 设置武装位。变化时立即重算并上报，不用等下一个心跳。
-    func setAllowsTyping(_ on: Bool) {
-        guard on != allowsTyping else { return }
-        allowsTyping = on
-        recompute()
-    }
 
     func start() {
+        guard !started else { return }
+        started = true
         locked = Self.sessionIsLocked()
         add(NSWorkspace.shared.notificationCenter, NSWorkspace.screensDidSleepNotification) { $0.displaySleep = true }
         add(NSWorkspace.shared.notificationCenter, NSWorkspace.screensDidWakeNotification) { $0.displaySleep = false }
@@ -61,10 +55,10 @@ final class MacStateMonitor {
         s.isDisplaySleep = displaySleep
         s.isSystemSleep = systemSleep
         s.isScreensaver = screensaver
-        // 武装位：锁屏时恒为 true（设备要用系统密码解锁），未锁屏时取决于前台是否有密码输入框。
-        s.allowsTyping = allowsTyping
+        s.allowsTyping = locked || screensaver
         s.hasExternalScreen = Self.hasExternalDisplay()
-        s.isTouchIDAvailability = biometrics.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil)
+        // 每次系统状态变化按需创建 LAContext，避免复用导致外接 Touch ID 键盘插拔后结果陈旧。
+        s.isTouchIDAvailability = LAContext().canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil)
         guard s != state else { return }
         state = s
         onChange?(s)

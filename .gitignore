@@ -14,10 +14,8 @@ xcuserdata/
 # macOS
 .DS_Store
 
-# 逆向笔记与固件补丁脚本：含设备内部实现、厂商配套应用的问题、补丁字节，
-# 不适合公开，只留在本机
+# 逆向笔记：含设备内部实现与厂商配套应用的问题，只留在本机
 docs/PROTOCOL.md
-scripts/patch_firmware_v3.py
 AGENTS.md
 
 # Python
