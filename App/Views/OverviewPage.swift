@@ -5,6 +5,16 @@ struct OverviewPage: View {
     let model: AppModel
     let go: (Page) -> Void
 
+    private var fingerprintDetail: String {
+        if model.fingerprintCount == 0 {
+            return String(localized: "Enroll at least one finger.")
+        }
+        if model.boundPasswordCount > 0 {
+            return String(localized: "\(model.fingerprintCount) enrolled, \(model.boundPasswordCount) with a password.")
+        }
+        return String(localized: "\(model.fingerprintCount) enrolled.")
+    }
+
     private var steps: [SetupStep] {
         let ready = model.isReady
         return [
@@ -31,17 +41,8 @@ struct OverviewPage: View {
                 state: model.keyboardLinked ? .done : (ready ? .warning : .pending),
                 action: model.keyboardLinked ? nil : StepAction(title: "Bluetooth Settings…") { model.openBluetoothSettings() }),
             SetupStep(
-                title: "Set the unlock password",
-                detail: model.hasStoredPassword
-                    ? String(localized: "Saved on the device and in this Mac's keychain.")
-                    : String(localized: "Enter your Mac login password once."),
-                state: model.hasStoredPassword ? .done : .pending,
-                action: model.hasStoredPassword ? nil : StepAction(title: "Set Password") { go(.password) }),
-            SetupStep(
                 title: "Enroll a fingerprint",
-                detail: model.fingerprintCount > 0
-                    ? String(localized: "\(model.fingerprintCount) enrolled.")
-                    : String(localized: "Enroll at least one finger."),
+                detail: fingerprintDetail,
                 state: model.fingerprintCount > 0 ? .done : .pending,
                 action: model.fingerprintCount > 0 ? nil : StepAction(title: "Add Fingerprint") { go(.fingerprints) }),
         ]

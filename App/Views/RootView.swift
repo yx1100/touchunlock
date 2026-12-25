@@ -2,7 +2,7 @@ import DurianCore
 import SwiftUI
 
 enum Page: String, CaseIterable, Identifiable {
-    case overview, fingerprints, password, settings, log
+    case overview, fingerprints, settings, log
 
     var id: String { rawValue }
 
@@ -10,7 +10,6 @@ enum Page: String, CaseIterable, Identifiable {
         switch self {
         case .overview: return "Overview"
         case .fingerprints: return "Fingerprints"
-        case .password: return "Password"
         case .settings: return "Settings"
         case .log: return "Log"
         }
@@ -20,7 +19,6 @@ enum Page: String, CaseIterable, Identifiable {
         switch self {
         case .overview: return "square.grid.2x2.fill"
         case .fingerprints: return "touchid"
-        case .password: return "key.fill"
         case .settings: return "gearshape.fill"
         case .log: return "text.alignleft"
         }
@@ -30,20 +28,18 @@ enum Page: String, CaseIterable, Identifiable {
         switch self {
         case .overview: return .blue
         case .fingerprints: return .pink
-        case .password: return .orange
         case .settings: return .gray
         case .log: return .indigo
         }
     }
 
     /// 图标墨迹的尺寸修正，数值由「渲染成图片再量墨迹包围盒」实测反推：
-    /// 同一字号下墨迹高度 `key.fill` 58%、`touchid` 51%、`gearshape` 49%、
+    /// 同一字号下墨迹高度 `touchid` 51%、`gearshape` 49%、
     /// `square.grid.2x2` 43%、`text.alignleft` 41%，统一到 45% 左右才不会看着大小不一。
     var iconScale: CGFloat {
         switch self {
         case .overview: return 1.06
         case .fingerprints: return 0.90
-        case .password: return 0.80
         case .settings: return 0.94
         case .log: return 1.04
         }
@@ -54,7 +50,6 @@ enum Page: String, CaseIterable, Identifiable {
         switch self {
         case .overview: return CGSize(width: 0, height: 0.0043)
         case .fingerprints: return CGSize(width: -0.0043, height: 0.0043)
-        case .password: return CGSize(width: -0.0028, height: 0.0043)
         case .settings: return CGSize(width: -0.0028, height: 0.0028)
         case .log: return CGSize(width: -0.0043, height: 0)
         }
@@ -99,8 +94,7 @@ struct RootView: View {
             Group {
                 switch current {
                 case .overview: OverviewPage(model: model, go: { page = $0 })
-                case .fingerprints: FingerprintsPage(model: model, go: { page = $0 })
-                case .password: PasswordPage(model: model)
+                case .fingerprints: FingerprintsPage(model: model)
                 case .settings: SettingsPage(model: model)
                 case .log: LogPage(model: model)
                 }

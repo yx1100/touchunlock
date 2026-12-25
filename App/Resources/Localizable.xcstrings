@@ -2,6 +2,17 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "%@ has no password assigned.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 尚未绑定密码。"
+          }
+        }
+      }
+    },
     "%@ · firmware %@": {
       "extractionState": "manual",
       "localizations": {
@@ -9,6 +20,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ · 固件 %@"
+          }
+        }
+      }
+    },
+    "%lld enrolled, %lld with a password.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已录入 %lld 枚，其中 %lld 枚已绑定密码。"
           }
         }
       }
@@ -299,17 +321,6 @@
         }
       }
     },
-    "Connect the device to save a password.": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "连接设备后才能保存密码。"
-          }
-        }
-      }
-    },
     "Connect the device to see its fingerprints.": {
       "extractionState": "manual",
       "localizations": {
@@ -350,17 +361,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "复制日志"
-          }
-        }
-      }
-    },
-    "Copy in this Mac's keychain": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "本机钥匙串中的副本"
           }
         }
       }
@@ -530,6 +530,17 @@
         }
       }
     },
+    "Each fingerprint's password stays in this Mac's keychain and is never sent over Bluetooth. The lock screen password is written only to the device.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "各指纹的密码仅保存在本机钥匙串中，不经蓝牙发送；锁屏密码仅写入设备，本机不留副本。"
+          }
+        }
+      }
+    },
     "Enroll a fingerprint": {
       "extractionState": "manual",
       "localizations": {
@@ -618,24 +629,13 @@
         }
       }
     },
-    "Enter the unlock password to confirm. This cannot be undone.": {
+    "Enter your Mac login password to write it to the device. Any enrolled finger will use it on the lock screen. This Mac does not keep a copy.": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "输入解锁密码以确认。此操作无法撤销。"
-          }
-        }
-      }
-    },
-    "Enter your Mac login password once.": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "输入一次 Mac 登录密码。"
+            "value": "输入 Mac 登录密码以写入设备。锁屏时任意已录入指纹都会使用此密码解锁，本机不保留副本。"
           }
         }
       }
@@ -772,17 +772,6 @@
         }
       }
     },
-    "Has its own password": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已单独设置密码"
-          }
-        }
-      }
-    },
     "How It Works": {
       "extractionState": "manual",
       "localizations": {
@@ -805,13 +794,35 @@
         }
       }
     },
-    "Links new fingerprints and confirms deletions. It never leaves this Mac.": {
+    "Lock Screen": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "用于关联新指纹与确认删除操作。不会离开这台 Mac。"
+            "value": "锁屏解锁"
+          }
+        }
+      }
+    },
+    "Lock Screen Password": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "锁屏密码"
+          }
+        }
+      }
+    },
+    "Lock screen password saved to the device.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "锁屏密码已写入设备。"
           }
         }
       }
@@ -871,17 +882,6 @@
         }
       }
     },
-    "New fingerprints will no longer link automatically, and deleting one will no longer ask for the password.": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "新录入的指纹将不再自动关联密码，删除指纹时也不再要求输入密码。"
-          }
-        }
-      }
-    },
     "No Fingerprints": {
       "extractionState": "manual",
       "localizations": {
@@ -937,6 +937,17 @@
         }
       }
     },
+    "No password": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未绑定密码"
+          }
+        }
+      }
+    },
     "No password field found.": {
       "extractionState": "manual",
       "localizations": {
@@ -959,17 +970,6 @@
         }
       }
     },
-    "None": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "无"
-          }
-        }
-      }
-    },
     "Not connected": {
       "extractionState": "manual",
       "localizations": {
@@ -981,13 +981,24 @@
         }
       }
     },
-    "On This Mac": {
+    "On the desktop, touching a finger types that finger's assigned password into the active password field, or runs its shortcut.": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "本机"
+            "value": "在桌面上按压指纹，会向当前密码框输入该指纹绑定的密码；没有密码框时触发其快捷键。"
+          }
+        }
+      }
+    },
+    "On the lock screen, any enrolled finger unlocks this Mac while this app is running.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "锁屏时，只要触达正在运行，任意已录入指纹都可直接解锁这台 Mac。"
           }
         }
       }
@@ -1146,6 +1157,17 @@
         }
       }
     },
+    "Password assigned": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已绑定密码"
+          }
+        }
+      }
+    },
     "Password not typed: allow Device Control and Data Access first.": {
       "extractionState": "manual",
       "localizations": {
@@ -1157,24 +1179,24 @@
         }
       }
     },
-    "Password saved for fingerprint %lld.": {
+    "Password removed for %@.": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "已为指纹 %lld 保存密码。"
+            "value": "已移除 %@ 的密码。"
           }
         }
       }
     },
-    "Password saved.": {
+    "Password saved for %@.": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "密码已保存。"
+            "value": "已为 %@ 保存密码。"
           }
         }
       }
@@ -1311,35 +1333,13 @@
         }
       }
     },
-    "Remove Copy": {
+    "Remove Password": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "移除副本"
-          }
-        }
-      }
-    },
-    "Remove the copy from this Mac?": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "移除本机上的副本？"
-          }
-        }
-      }
-    },
-    "Removed the copy on this Mac. The device keeps its own copy.": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已移除本机上的副本，设备里仍保留着密码。"
+            "value": "移除密码"
           }
         }
       }
@@ -1388,17 +1388,6 @@
         }
       }
     },
-    "Saved on the device and in this Mac's keychain.": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已保存到设备和本机钥匙串。"
-          }
-        }
-      }
-    },
     "Search Again": {
       "extractionState": "manual",
       "localizations": {
@@ -1443,35 +1432,24 @@
         }
       }
     },
-    "Set Password": {
+    "Sent directly to the device so any enrolled finger can unlock the lock screen. Not stored in this Mac's keychain. Only needed on first setup or when your Mac login password changes.": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "设置密码"
+            "value": "直接写入设备，供任意已录入指纹在锁屏时解锁，不在本机钥匙串留副本。仅首次配置或修改 Mac 登录密码时需要设置。"
           }
         }
       }
     },
-    "Set the unlock password": {
+    "Set Password…": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "设置解锁密码"
-          }
-        }
-      }
-    },
-    "Set the unlock password first.": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "请先设置解锁密码。"
+            "value": "绑定密码…"
           }
         }
       }
@@ -1494,6 +1472,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "准备情况"
+          }
+        }
+      }
+    },
+    "Set…": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设置…"
           }
         }
       }
@@ -1586,17 +1575,6 @@
         }
       }
     },
-    "Stored on the device for unlocking the lock screen, and in this Mac's keychain for password fields on the desktop.": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "密码保存在设备中用于锁屏解锁，并保存在本机钥匙串中用于桌面密码框输入。"
-          }
-        }
-      }
-    },
     "Test": {
       "extractionState": "manual",
       "localizations": {
@@ -1670,17 +1648,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "与设备的连接已断开。"
-          }
-        }
-      }
-    },
-    "The device accepted the password, but saving it to the keychain failed.": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "设备已接受密码，但保存到钥匙串失败。"
           }
         }
       }
@@ -1795,17 +1762,6 @@
         }
       }
     },
-    "The device types the password only while this app is running.": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "仅在触达运行时，设备才会键入密码。"
-          }
-        }
-      }
-    },
     "The device types the password only while this app is running. Keep it running and turn on Open at Login.": {
       "extractionState": "manual",
       "localizations": {
@@ -1850,28 +1806,6 @@
         }
       }
     },
-    "The password copy stays in this Mac's keychain.": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "密码副本保存在本机钥匙串中。"
-          }
-        }
-      }
-    },
-    "The password is incorrect.": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "密码不正确。"
-          }
-        }
-      }
-    },
     "There is no free fingerprint slot.": {
       "extractionState": "manual",
       "localizations": {
@@ -1901,6 +1835,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "此操作无法撤销。"
+          }
+        }
+      }
+    },
+    "This finger can unlock the lock screen right away. You can also assign a password for desktop password fields.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这根手指现在就可以解锁锁屏。你也可以为它绑定用于桌面密码框的独立密码。"
           }
         }
       }
@@ -1938,17 +1883,6 @@
         }
       }
     },
-    "Touch the sensor with this finger to unlock.": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "用这根手指触碰传感器即可解锁。"
-          }
-        }
-      }
-    },
     "Try Again": {
       "extractionState": "manual",
       "localizations": {
@@ -1971,57 +1905,13 @@
         }
       }
     },
-    "Types this password into the active password field when you touch this finger. Stored only in this Mac's keychain. The lock screen always uses the system password.": {
+    "Types this password into the active password field when you touch this finger. Stored only in this Mac's keychain and does not affect lock screen unlock.": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "按压这根手指时，如果当前有密码输入框就会输入此密码。密码仅保存在本机钥匙串中。锁屏一律使用系统密码。"
-          }
-        }
-      }
-    },
-    "Unlock Password": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "解锁密码"
-          }
-        }
-      }
-    },
-    "Unlock password": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "解锁密码"
-          }
-        }
-      }
-    },
-    "Unlock password not set": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "尚未设置解锁密码"
-          }
-        }
-      }
-    },
-    "Unlock password set": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "解锁密码已设置"
+            "value": "按压这根手指且检测到密码框时，会输入此密码。仅保存在本机钥匙串中，不影响锁屏解锁。"
           }
         }
       }
@@ -2059,17 +1949,6 @@
         }
       }
     },
-    "Use the System Password": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "改用系统密码"
-          }
-        }
-      }
-    },
     "Use this when the app cannot find the device, for example after pairing it again in Bluetooth settings. Nothing on the device is erased.": {
       "extractionState": "manual",
       "localizations": {
@@ -2088,17 +1967,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "使用蓝牙连接识别器，仅在按压传感器时使用「设备控制和数据访问」。"
-          }
-        }
-      }
-    },
-    "Uses the system password": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "跟随系统密码"
           }
         }
       }

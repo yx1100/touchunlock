@@ -3,12 +3,10 @@ import SwiftUI
 
 struct FingerprintsPage: View {
     let model: AppModel
-    let go: (Page) -> Void
 
     @State private var pendingDelete: Int?
-    @State private var confirmation = ""
-    /// 正在编辑的指纹（改密码或改名）。两件事共用一个 sheet，
-    /// 免得同一个视图上挂两个 `.sheet(item:)`。
+    /// 正在编辑的指纹（改密码、改名或改快捷键）。三件事共用一个 sheet，
+    /// 免得同一个视图上挂多个 `.sheet(item:)`。
     @State private var editing: EditTarget?
 
     private enum EditTarget: Identifiable {
@@ -29,7 +27,6 @@ struct FingerprintsPage: View {
 
     private var blocker: LocalizedStringKey? {
         if !model.isReady { return "Connect the device to manage fingerprints." }
-        if !model.hasStoredPassword { return "Set the unlock password first." }
         return nil
     }
 
@@ -50,7 +47,7 @@ struct FingerprintsPage: View {
                             id: id,
                             name: model.displayName(for: id),
                             canEdit: model.isReady,
-                            hasCustomPassword: model.hasCustomPassword(id),
+                            hasPassword: model.hasPassword(for: id),
                             shortcut: model.shortcut(for: id),
                             flashing: model.flashingFingerprint == id,
                             editPassword: { editing = .password(id) },
@@ -90,12 +87,7 @@ struct FingerprintsPage: View {
                 }
             } footer: {
                 if let blocker {
-                    HStack(spacing: 4) {
-                        Text(blocker)
-                        if model.isReady, !model.hasStoredPassword {
-                            Button("Set Password") { go(.password) }.buttonStyle(.link)
-                        }
-                    }
+                    Text(blocker)
                 }
             }
         }
@@ -112,26 +104,16 @@ struct FingerprintsPage: View {
         }
         .alert("Delete this fingerprint?", isPresented: Binding(
             get: { pendingDelete != nil },
-            set: { if !$0 { reset() } }
+            set: { if !$0 { pendingDelete = nil } }
         )) {
-            if model.hasStoredPassword {
-                SecureField("Unlock password", text: $confirmation)
-            }
             Button("Delete", role: .destructive) {
-                if let id = pendingDelete { model.deleteFingerprint(id, confirming: confirmation) }
-                reset()
+                if let id = pendingDelete { model.deleteFingerprint(id) }
+                pendingDelete = nil
             }
-            Button("Cancel", role: .cancel) { reset() }
+            Button("Cancel", role: .cancel) { pendingDelete = nil }
         } message: {
-            Text(model.hasStoredPassword
-                 ? "Enter the unlock password to confirm. This cannot be undone."
-                 : "This cannot be undone.")
+            Text("This cannot be undone.")
         }
-    }
-
-    private func reset() {
-        pendingDelete = nil
-        confirmation = ""
     }
 }
 
@@ -139,7 +121,7 @@ private struct FingerprintRow: View {
     let id: Int
     let name: String
     let canEdit: Bool
-    let hasCustomPassword: Bool
+    let hasPassword: Bool
     /// 已绑定的快捷键；nil 表示没有。
     let shortcut: Shortcut?
     /// 刚被识别到，行背景闪几下。
@@ -166,7 +148,7 @@ private struct FingerprintRow: View {
                     .disabled(!canEdit)
                 }
                 HStack(spacing: 6) {
-                    Text(hasCustomPassword ? "Has its own password" : "Uses the system password")
+                    passwordStatus
                     Text(verbatim: "·")
                     shortcutStatus
                 }
@@ -200,6 +182,15 @@ private struct FingerprintRow: View {
             } else {
                 withAnimation(.easeOut(duration: 0.18)) { pulse = false }
             }
+        }
+    }
+
+    @ViewBuilder private var passwordStatus: some View {
+        if hasPassword {
+            Text("Password assigned")
+        } else {
+            Text("No password")
+                .foregroundStyle(.tertiary)
         }
     }
 
@@ -298,7 +289,7 @@ private struct FingerprintShortcutSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Label("Fingerprint \(id)", systemImage: "touchid")
+            Label(model.displayName(for: id), systemImage: "touchid")
                 .font(.headline)
             Text("Presses this shortcut when the finger is recognized and no window is asking for a password.")
                 .font(.callout)
@@ -354,28 +345,40 @@ private struct FingerprintShortcutSheet: View {
     }
 }
 
-/// 给某枚指纹单独设置密码。锁屏时设备一律用系统密码，这个设置只在未锁屏、
-/// 且前台有窗口在等密码时生效。
-private struct FingerprintPasswordSheet: View {
+/// 给某枚指纹绑定独立密码。仅存本机钥匙串，只在未锁屏且检测到密码框时输入；
+/// 锁屏解锁与该绑定无关。
+struct FingerprintPasswordSheet: View {
     let model: AppModel
     let id: Int
+    var onDone: (() -> Void)? = nil
 
     @Environment(\.dismiss) private var dismiss
     @State private var input = ""
+    @State private var reveal = false
 
     private var invalid: Bool { !input.isEmpty && !PasswordPolicy.isValid(input) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Label("Fingerprint \(id)", systemImage: "touchid")
+            Label(model.displayName(for: id), systemImage: "touchid")
                 .font(.headline)
-            Text("Types this password into the active password field when you touch this finger. Stored only in this Mac's keychain. The lock screen always uses the system password.")
+            Text("Types this password into the active password field when you touch this finger. Stored only in this Mac's keychain and does not affect lock screen unlock.")
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
 
-            SecureField("Password", text: $input)
-                .textContentType(.password)
+            Group {
+                if reveal {
+                    TextField("Password", text: $input)
+                } else {
+                    SecureField("Password", text: $input)
+                }
+            }
+            .textFieldStyle(.roundedBorder)
+            .textContentType(.password)
+            .onSubmit(save)
+
+            Toggle("Show Password", isOn: $reveal)
 
             if invalid {
                 Text("Use printable ASCII only, up to \(PasswordPolicy.maxLength) characters.")
@@ -384,26 +387,35 @@ private struct FingerprintPasswordSheet: View {
             }
 
             HStack {
-                if model.hasCustomPassword(id) {
-                    Button("Use the System Password") {
-                        model.useSystemPassword(for: id)
-                        dismiss()
+                if model.hasPassword(for: id) {
+                    Button("Remove Password", role: .destructive) {
+                        model.removePassword(for: id)
+                        close()
                     }
                 }
                 Spacer()
-                Button("Cancel") { dismiss() }
+                Button("Cancel") { close() }
                     .keyboardShortcut(.cancelAction)
-                Button("Save") {
-                    model.setCustomPassword(input, for: id)
-                    dismiss()
-                }
-                .buttonStyle(.borderedProminent)
-                .keyboardShortcut(.defaultAction)
-                .disabled(input.isEmpty || invalid)
+                Button("Save", action: save)
+                    .buttonStyle(.borderedProminent)
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(input.isEmpty || invalid)
             }
         }
         .padding(22)
         .frame(width: 430)
+    }
+
+    private func save() {
+        guard !input.isEmpty, !invalid else { return }
+        model.setPassword(input, for: id)
+        input = ""
+        reveal = false
+        close()
+    }
+
+    private func close() {
+        if let onDone { onDone() } else { dismiss() }
     }
 }
 
@@ -411,14 +423,22 @@ private struct FingerprintPasswordSheet: View {
 
 struct EnrollSheet: View {
     let model: AppModel
+    @State private var bindingPasswordID: Int?
 
     var body: some View {
-        VStack(spacing: 18) {
-            content
+        if let id = bindingPasswordID {
+            FingerprintPasswordSheet(model: model, id: id) {
+                bindingPasswordID = nil
+                model.closeEnroll()
+            }
+        } else {
+            VStack(spacing: 18) {
+                content
+            }
+            .padding(28)
+            .frame(width: 380)
+            .interactiveDismissDisabled(model.enroll.isBusy)
         }
-        .padding(28)
-        .frame(width: 360)
-        .interactiveDismissDisabled(model.enroll.isBusy)
     }
 
     @ViewBuilder private var content: some View {
@@ -443,10 +463,14 @@ struct EnrollSheet: View {
         case .done(let id):
             glyph("checkmark.circle.fill", .green)
             titles(String(localized: "Fingerprint \(id) Enrolled"),
-                   String(localized: "Touch the sensor with this finger to unlock."))
-            Button("Done") { model.closeEnroll() }
-                .buttonStyle(.borderedProminent)
-                .keyboardShortcut(.defaultAction)
+                   String(localized: "This finger can unlock the lock screen right away. You can also assign a password for desktop password fields."))
+            HStack {
+                Button("Done") { model.closeEnroll() }
+                    .keyboardShortcut(.cancelAction)
+                Button("Set Password…") { bindingPasswordID = id }
+                    .buttonStyle(.borderedProminent)
+                    .keyboardShortcut(.defaultAction)
+            }
 
         case .failed(let message):
             glyph("exclamationmark.triangle.fill", .orange)

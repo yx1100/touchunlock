@@ -83,9 +83,8 @@ final class AppModel {
     private(set) var flashingFingerprint: Int?
     @ObservationIgnored private var flashTimer: Timer?
     @ObservationIgnored private var testDismissTimer: Timer?
-    private(set) var hasStoredPassword = PasswordStore.exists()
-    /// 单独设置了密码的指纹编号缓存。供 SwiftUI 响应式刷新，避免在视图 `body` 里同步查钥匙串。
-    private(set) var customPasswordIDs: Set<Int> = []
+    /// 已绑定独立密码的指纹编号缓存。供 SwiftUI 响应式刷新，避免在视图 `body` 里同步查钥匙串。
+    private(set) var boundPasswordIDs: Set<Int> = []
     private(set) var macState = MacState()
     /// 系统是否已为设备创建蓝牙键盘；false 时设备在锁屏下键入的密码无人接收。
     private(set) var keyboardLinked = KeyboardLink.isPresent()
@@ -106,9 +105,8 @@ final class AppModel {
     @ObservationIgnored private let monitor = MacStateMonitor()
     /// 屏幕正中央的提示面板。
     @ObservationIgnored let hud = HUD()
-    /// 设置默认密码期间暂存，设备确认成功后才写入钥匙串，用完即清。
-    /// 不加 `@ObservationIgnored`：密码页据 `isSavingPassword` 禁用保存按钮。
-    private var pendingPassword: String?
+    /// 锁屏密码已发给设备、还在等确认。期间不接受新的保存；本机不保留明文副本。
+    private(set) var isSavingLockScreenPassword = false
     /// 设备当前是否处于武装状态（激活位已置，仅锁屏/屏保期间武装）。避免重复下发 ble=1 / ble=2。
     @ObservationIgnored private var deviceArmed = false
     /// 锁屏心跳期间持有的活动凭证，防止 App Nap 把 0.7 秒定时器拉长超过固件 2 秒超时。
@@ -125,8 +123,8 @@ final class AppModel {
     @ObservationIgnored private var toastTask: Task<Void, Never>?
     /// 锁屏/屏保期间的心跳计时器：定期向设备发消息，让固件确认应用仍在运行。未锁屏时停止。
     @ObservationIgnored private var heartbeat: Timer?
-    /// 默认密码写入超时：设备不回包时放掉状态，免得界面卡死。
-    @ObservationIgnored private var passwordTimeout: Timer?
+    /// 锁屏密码写入超时：设备不回包时放掉状态，免得界面卡死。
+    @ObservationIgnored private var lockScreenPasswordTimeout: Timer?
     /// 录入启动/取消超时兜底：防止设备无响应时录入弹窗关不掉。
     @ObservationIgnored private var enrollTimeout: Timer?
     @ObservationIgnored private var linkTimer: Timer?
@@ -134,8 +132,7 @@ final class AppModel {
 
     var isReady: Bool { bleState == .ready }
     var fingerprintCount: Int { fingerprints?.registeredIds.count ?? 0 }
-    /// 默认密码已发给设备、还在等确认。期间不接受新的保存。
-    var isSavingPassword: Bool { pendingPassword != nil }
+    var boundPasswordCount: Int { boundPasswordIDs.count }
 
     /// 设备固件是否低于本应用要求的最低版本（1.4.0）。
     var isFirmwareOutdated: Bool {
@@ -252,7 +249,7 @@ final class AppModel {
         clearStall()
         firmwareVersion = nil
         fingerprints = nil
-        customPasswordIDs = []
+        boundPasswordIDs = []
         leaveAssistMode { [weak self] in self?.client.forgetDevice() }
     }
 
@@ -302,8 +299,8 @@ final class AppModel {
             if enroll.isBusy {
                 enroll = .failed(String(localized: "The connection to the device was lost."))
             }
-            pendingPassword = nil
-            cancelPasswordTimeout()
+            isSavingLockScreenPassword = false
+            cancelLockScreenPasswordTimeout()
         }
     }
 
@@ -493,10 +490,11 @@ final class AppModel {
         send(.setIndicator(colorType: colorType, count: count), quiet: true)
     }
 
-    // MARK: 密码
+    // MARK: 锁屏密码（仅按需写入设备，本机不存副本）
 
-    /// 把默认系统密码发给设备（用于锁屏 HID 解锁）；设备确认后写入本机钥匙串。
-    func setPassword(_ password: String) {
+    /// 把 Mac 登录密码写入设备（用于锁屏/屏保下任意已录入指纹经蓝牙 HID 解锁）；
+    /// 本机钥匙串不留副本。
+    func updateLockScreenPassword(_ password: String) {
         guard PasswordPolicy.isValid(password) else {
             post(.warning, String(localized: "Use 1 to \(PasswordPolicy.maxLength) printable ASCII characters."))
             return
@@ -505,44 +503,32 @@ final class AppModel {
             post(.warning, String(localized: "The device is not connected."))
             return
         }
-        guard pendingPassword == nil else { return }
-        pendingPassword = password
-        schedulePasswordTimeout()
+        guard !isSavingLockScreenPassword else { return }
+        isSavingLockScreenPassword = true
+        scheduleLockScreenPasswordTimeout()
         send(.setDefaultPassword(password))
     }
 
-    private func schedulePasswordTimeout() {
-        cancelPasswordTimeout()
+    private func scheduleLockScreenPasswordTimeout() {
+        cancelLockScreenPasswordTimeout()
         let timer = Timer(timeInterval: 5, repeats: false) { [weak self] _ in
-            MainActor.assumeIsolated { self?.defaultPasswordTimedOut() }
+            MainActor.assumeIsolated { self?.lockScreenPasswordTimedOut() }
         }
         RunLoop.main.add(timer, forMode: .common)
-        passwordTimeout = timer
+        lockScreenPasswordTimeout = timer
     }
 
-    private func cancelPasswordTimeout() {
-        passwordTimeout?.invalidate()
-        passwordTimeout = nil
+    private func cancelLockScreenPasswordTimeout() {
+        lockScreenPasswordTimeout?.invalidate()
+        lockScreenPasswordTimeout = nil
     }
 
-    private func defaultPasswordTimedOut() {
-        guard pendingPassword != nil else { return }
-        pendingPassword = nil
-        cancelPasswordTimeout()
-        log("no reply for the default password write")
+    private func lockScreenPasswordTimedOut() {
+        guard isSavingLockScreenPassword else { return }
+        isSavingLockScreenPassword = false
+        cancelLockScreenPasswordTimeout()
+        log("no reply for the lock screen password write")
         post(.warning, String(localized: "The device did not confirm the password."))
-    }
-
-    func removeStoredPassword() {
-        PasswordStore.deleteAll()
-        hasStoredPassword = false
-        customPasswordIDs = []
-        post(.info, String(localized: "Removed the copy on this Mac. The device keeps its own copy."))
-    }
-
-    private func confirmsPassword(_ input: String) -> Bool {
-        guard let stored = PasswordStore.load() else { return true }
-        return stored == input
     }
 
     // MARK: 每枚指纹自己的密码（仅存本机钥匙串，不经蓝牙发送）
@@ -577,41 +563,41 @@ final class AppModel {
         }
     }
 
-    func customPassword(for id: Int) -> String? {
-        PasswordStore.load(account: PasswordStore.fingerprintAccount(id))
+    func password(for id: Int) -> String? {
+        PasswordStore.load(forFingerprint: id)
     }
 
-    func hasCustomPassword(_ id: Int) -> Bool {
-        customPasswordIDs.contains(id)
+    func hasPassword(for id: Int) -> Bool {
+        boundPasswordIDs.contains(id)
     }
 
-    private func refreshCustomPasswordIDs() {
+    private func refreshBoundPasswordIDs() {
         let ids = fingerprints?.registeredIds ?? []
-        customPasswordIDs = Set(ids.filter { PasswordStore.exists(account: PasswordStore.fingerprintAccount($0)) })
+        boundPasswordIDs = Set(ids.filter { PasswordStore.exists(forFingerprint: $0) })
     }
 
-    /// 给某枚指纹单独设置密码：只保存在本机钥匙串中，未锁屏状态下按此指纹时由应用输入。
-    /// 锁屏仍由设备使用系统密码解锁。
-    func setCustomPassword(_ password: String, for id: Int) {
+    /// 给某枚指纹绑定独立密码：只保存在本机钥匙串中，未锁屏状态下按此指纹且检测到密码框时由应用输入。
+    /// 锁屏解锁不受单个指纹绑定密码影响。
+    func setPassword(_ password: String, for id: Int) {
         guard PasswordPolicy.isValid(password) else {
             post(.warning, String(localized: "Use 1 to \(PasswordPolicy.maxLength) printable ASCII characters."))
             return
         }
         do {
-            try PasswordStore.save(password, account: PasswordStore.fingerprintAccount(id))
-            customPasswordIDs.insert(id)
-            post(.success, String(localized: "Password saved for fingerprint \(id)."))
+            try PasswordStore.save(password, forFingerprint: id)
+            boundPasswordIDs.insert(id)
+            post(.success, String(localized: "Password saved for \(displayName(for: id))."))
         } catch {
             log("keychain save failed: \(error)")
             post(.error, String(localized: "Could not save the password to the keychain."))
         }
     }
 
-    /// 让这枚指纹改回「跟随系统密码」：删掉本机钥匙串里为它单独保存的密码。
-    func useSystemPassword(for id: Int) {
-        PasswordStore.delete(account: PasswordStore.fingerprintAccount(id))
-        customPasswordIDs.remove(id)
-        post(.success, String(localized: "Password saved for fingerprint \(id)."))
+    /// 清除某枚指纹在本机钥匙串里绑定的密码。
+    func removePassword(for id: Int) {
+        PasswordStore.delete(forFingerprint: id)
+        boundPasswordIDs.remove(id)
+        post(.info, String(localized: "Password removed for \(displayName(for: id))."))
     }
 
     // MARK: 未锁屏按指纹：现场查找密码框并输入，否则触发快捷键或闪红灯
@@ -642,10 +628,10 @@ final class AppModel {
                 log("already typing a password; ignored duplicate touch for fingerprint \(id)")
                 return
             }
-            guard let password = customPassword(for: id) ?? PasswordStore.load(), !password.isEmpty else {
-                log("no password configured for fingerprint \(id); flashing red")
+            guard let password = password(for: id), !password.isEmpty else {
+                log("no password assigned to fingerprint \(id); flashing red")
                 flashDeviceRed()
-                let text = String(localized: "Set the unlock password first.")
+                let text = String(localized: "\(displayName(for: id)) has no password assigned.")
                 post(.warning, text)
                 if showHUD { hud.show(text, kind: .warning) }
                 return
@@ -685,10 +671,6 @@ final class AppModel {
 
     func startEnroll() {
         guard isReady, !enroll.isBusy else { return }
-        guard hasStoredPassword else {
-            post(.warning, String(localized: "Set the unlock password first."))
-            return
-        }
         guard let id = (fingerprints ?? FingerprintInfo(registeredIds: [])).nextFreeID else {
             post(.warning, String(localized: "There is no free fingerprint slot."))
             return
@@ -733,11 +715,7 @@ final class AppModel {
         enrollTimeout = nil
     }
 
-    func deleteFingerprint(_ id: Int, confirming input: String) {
-        guard confirmsPassword(input) else {
-            post(.error, String(localized: "The password is incorrect."))
-            return
-        }
+    func deleteFingerprint(_ id: Int) {
         send(.deleteFingerprint(id: id))
     }
 
@@ -843,12 +821,12 @@ final class AppModel {
             else { post(.warning, String(localized: "Pairing failed. Put the device into pairing mode first.")) }
         case .fingerprintInfo(let info):
             fingerprints = info
-            refreshCustomPasswordIDs()
+            refreshBoundPasswordIDs()
         case .fingerprintInfoFailed:
             post(.error, String(localized: "Could not read the fingerprint list."))
 
         case .defaultPasswordSet(let ok):
-            defaultPasswordResult(ok)
+            lockScreenPasswordResult(ok)
         case .passwordSet:
             break
 
@@ -916,8 +894,8 @@ final class AppModel {
                 if let id {
                     rename(id, to: "")
                     setShortcut(nil, for: id)
-                    PasswordStore.delete(account: PasswordStore.fingerprintAccount(id))
-                    customPasswordIDs.remove(id)
+                    PasswordStore.delete(forFingerprint: id)
+                    boundPasswordIDs.remove(id)
                 }
                 post(.success, String(localized: "Fingerprint deleted."))
             } else {
@@ -930,25 +908,18 @@ final class AppModel {
         }
     }
 
-    private func defaultPasswordResult(_ ok: Bool) {
-        guard let password = pendingPassword else {
+    private func lockScreenPasswordResult(_ ok: Bool) {
+        guard isSavingLockScreenPassword else {
             if !ok { log("device rejected a pw request we did not send (ignored)") }
             return
         }
-        pendingPassword = nil
-        cancelPasswordTimeout()
+        isSavingLockScreenPassword = false
+        cancelLockScreenPasswordTimeout()
 
-        guard ok else {
+        if ok {
+            post(.success, String(localized: "Lock screen password saved to the device."))
+        } else {
             post(.error, String(localized: "The device rejected the password."))
-            return
-        }
-        do {
-            try PasswordStore.save(password)
-            hasStoredPassword = true
-            post(.success, String(localized: "Password saved."))
-        } catch {
-            log("keychain save failed: \(error)")
-            post(.warning, String(localized: "The device accepted the password, but saving it to the keychain failed."))
         }
     }
 

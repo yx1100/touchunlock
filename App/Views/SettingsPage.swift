@@ -5,16 +5,32 @@ import SwiftUI
 struct SettingsPage: View {
     let model: AppModel
     @State private var confirmForget = false
+    @State private var showLockPasswordSheet = false
     /// 配对指引默认折叠。
     @State private var showPairingHelp = false
 
     var body: some View {
         Form {
             Section {
-                Label("The device types the password only while this app is running.", systemImage: "checkmark.shield.fill")
+                Label("On the lock screen, any enrolled finger unlocks this Mac while this app is running.", systemImage: "lock.open.fill")
+                    .foregroundStyle(.secondary)
+                Label("On the desktop, touching a finger types that finger's assigned password into the active password field, or runs its shortcut.", systemImage: "touchid")
                     .foregroundStyle(.secondary)
             } header: {
                 Text("How It Works")
+            }
+
+            Section {
+                LabeledContent {
+                    Button("Set…") { showLockPasswordSheet = true }
+                        .disabled(!model.isReady || model.isSavingLockScreenPassword)
+                } label: {
+                    Label("Lock Screen Password", systemImage: "key.fill")
+                }
+            } header: {
+                Text("Lock Screen")
+            } footer: {
+                Text("Sent directly to the device so any enrolled finger can unlock the lock screen. Not stored in this Mac's keychain. Only needed on first setup or when your Mac login password changes.")
             }
 
             Section {
@@ -111,7 +127,7 @@ struct SettingsPage: View {
             Section {
                 privacyRow("wifi.slash", "No network access. The app contains no networking code.")
                 privacyRow("lock.shield", "Uses Bluetooth to connect to the reader and Device Control and Data Access only when you touch the sensor.")
-                privacyRow("key.fill", "The password copy stays in this Mac's keychain.")
+                privacyRow("key.fill", "Each fingerprint's password stays in this Mac's keychain and is never sent over Bluetooth. The lock screen password is written only to the device.")
                 privacyRow("text.alignleft", "The log never contains passwords.")
             } header: {
                 Text("Privacy")
@@ -125,6 +141,9 @@ struct SettingsPage: View {
         }
         .formStyle(.grouped)
         .onAppear { model.refreshSystemPermissions() }
+        .sheet(isPresented: $showLockPasswordSheet) {
+            LockScreenPasswordSheet(model: model)
+        }
         .confirmationDialog("Search for the device again?", isPresented: $confirmForget, titleVisibility: .visible) {
             Button("Search Again") { model.forgetDevice() }
             Button("Cancel", role: .cancel) {}
@@ -153,5 +172,67 @@ struct SettingsPage: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.vertical, 2)
+    }
+}
+
+/// 将 Mac 登录密码一次性写入设备（用于锁屏解锁），不在本机钥匙串留副本。
+private struct LockScreenPasswordSheet: View {
+    let model: AppModel
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var input = ""
+    @State private var reveal = false
+
+    private var invalid: Bool { !input.isEmpty && !PasswordPolicy.isValid(input) }
+    private var canSave: Bool { !input.isEmpty && !invalid && model.isReady && !model.isSavingLockScreenPassword }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Label("Lock Screen Password", systemImage: "key.fill")
+                .font(.headline)
+            Text("Enter your Mac login password to write it to the device. Any enrolled finger will use it on the lock screen. This Mac does not keep a copy.")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Group {
+                if reveal {
+                    TextField("Mac login password", text: $input)
+                } else {
+                    SecureField("Mac login password", text: $input)
+                }
+            }
+            .textFieldStyle(.roundedBorder)
+            .textContentType(.password)
+            .onSubmit(save)
+
+            Toggle("Show Password", isOn: $reveal)
+
+            if invalid {
+                Text("Use printable ASCII only, up to \(PasswordPolicy.maxLength) characters.")
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+            }
+
+            HStack {
+                Spacer()
+                Button("Cancel") { dismiss() }
+                    .keyboardShortcut(.cancelAction)
+                Button("Save to Device", action: save)
+                    .buttonStyle(.borderedProminent)
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(!canSave)
+            }
+        }
+        .padding(22)
+        .frame(width: 430)
+    }
+
+    private func save() {
+        guard canSave else { return }
+        model.updateLockScreenPassword(input)
+        input = ""
+        reveal = false
+        dismiss()
     }
 }

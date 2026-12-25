@@ -14,7 +14,6 @@
 		1C1FF56ABCB3FABCABCB9D0D /* OverviewPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B04E95E029C353FBA8B785A /* OverviewPage.swift */; };
 		2640C812F58D21E758802B55 /* HUD.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1DAFF4533C0169E1179CD77 /* HUD.swift */; };
 		377A1808C022F06D034E69B8 /* SettingsPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64F66EB0142592E41EE4F059 /* SettingsPage.swift */; };
-		3BF4609A16C1C96870AF2174 /* PasswordPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91BA8A72F67943047AF06702 /* PasswordPage.swift */; };
 		4F4974251FEA5C2DD0C3FFB7 /* MenuBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4346A28A9ED69F55872D4BA4 /* MenuBarView.swift */; };
 		6D7C9A1DA987C44678184137 /* KeyboardLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = D05F6D6E0C17B044D5EA2CC3 /* KeyboardLink.swift */; };
 		75F81A7450672D0E807AC91E /* FingerprintsPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0DE91383DB9A040AB3EC80A /* FingerprintsPage.swift */; };
@@ -39,7 +38,6 @@
 		7B04E95E029C353FBA8B785A /* OverviewPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OverviewPage.swift; sourceTree = "<group>"; };
 		8135C07AF239B09459BEF0C0 /* PasswordFieldFinder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasswordFieldFinder.swift; sourceTree = "<group>"; };
 		860EBFE10DFF0CAAF4DB9F90 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
-		91BA8A72F67943047AF06702 /* PasswordPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasswordPage.swift; sourceTree = "<group>"; };
 		99C96B6CB7C1B46F65C48F3A /* TouchUnlockApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TouchUnlockApp.swift; sourceTree = "<group>"; };
 		A138F3D26BF414BA34C0DE9A /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		B07F5AF9A467C02C03179492 /* PasswordStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasswordStore.swift; sourceTree = "<group>"; };
@@ -73,7 +71,6 @@
 				C09FA5D1478CED0844CA69D9 /* LogPage.swift */,
 				4346A28A9ED69F55872D4BA4 /* MenuBarView.swift */,
 				7B04E95E029C353FBA8B785A /* OverviewPage.swift */,
-				91BA8A72F67943047AF06702 /* PasswordPage.swift */,
 				A138F3D26BF414BA34C0DE9A /* RootView.swift */,
 				64F66EB0142592E41EE4F059 /* SettingsPage.swift */,
 			);
@@ -220,7 +217,6 @@
 				4F4974251FEA5C2DD0C3FFB7 /* MenuBarView.swift in Sources */,
 				1C1FF56ABCB3FABCABCB9D0D /* OverviewPage.swift in Sources */,
 				99FEC13DF356446F8E412F45 /* PasswordFieldFinder.swift in Sources */,
-				3BF4609A16C1C96870AF2174 /* PasswordPage.swift in Sources */,
 				03F7EF1BE98750CF9CE0EF62 /* PasswordStore.swift in Sources */,
 				DD046B9580BF127BD8F70B96 /* RootView.swift in Sources */,
 				377A1808C022F06D034E69B8 /* SettingsPage.swift in Sources */,
