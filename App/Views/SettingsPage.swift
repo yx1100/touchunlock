@@ -1,19 +1,36 @@
+import AppKit
 import DurianCore
 import SwiftUI
 
 struct SettingsPage: View {
     let model: AppModel
     @State private var confirmForget = false
+    @State private var showLockPasswordSheet = false
     /// 配对指引默认折叠。
     @State private var showPairingHelp = false
 
     var body: some View {
         Form {
             Section {
-                Label("The device types the password only while this app is running. When the app is not running, touching the sensor does nothing.", systemImage: "checkmark.shield.fill")
+                Label("On the lock screen, any enrolled finger unlocks this Mac while this app is running.", systemImage: "lock.open.fill")
+                    .foregroundStyle(.secondary)
+                Label("On the desktop, touching a finger types that finger's assigned password into the active password field, or runs its shortcut.", systemImage: "touchid")
                     .foregroundStyle(.secondary)
             } header: {
                 Text("How It Works")
+            }
+
+            Section {
+                LabeledContent {
+                    Button("Set…") { showLockPasswordSheet = true }
+                        .disabled(!model.isReady || model.isSavingLockScreenPassword)
+                } label: {
+                    Label("Lock Screen Password", systemImage: "key.fill")
+                }
+            } header: {
+                Text("Lock Screen")
+            } footer: {
+                Text("Sent directly to the device so any enrolled finger can unlock the lock screen. Not stored in this Mac's keychain. Only needed on first setup or when your Mac login password changes.")
             }
 
             Section {
@@ -31,27 +48,24 @@ struct SettingsPage: View {
                     LabeledContent {
                         Button("Open System Settings…") { model.openAccessibilitySettings() }
                     } label: {
-                        Text("Already said no once?")
+                        Text("Already denied once?")
                             .foregroundStyle(.secondary)
                     }
                 }
             } header: {
                 Text("Permissions")
             } footer: {
-                Text("TouchUnlock reads whether the frontmost window is asking for a password, so the reader types only when there is somewhere to type. Without this permission it can still notice secure password prompts, but not every password field. You will find the switch in System Settings → Privacy & Security → Device Control and Data Access.")
+                Text("Lets the app find the active password field and type your password or shortcut when you touch the sensor.")
             }
 
             Section {
                 Toggle(isOn: Binding(get: { model.showHUD }, set: { model.showHUD = $0 })) {
                     Label("Show On-Screen Notifications", systemImage: "bell.badge")
                 }
-                Toggle(isOn: Binding(get: { model.showIndicator }, set: { model.showIndicator = $0 })) {
-                    Label("Pulse the Reader's Light", systemImage: "light.beacon.max")
-                }
             } header: {
                 Text("Feedback")
             } footer: {
-                Text("A small panel appears at the top of the screen after the device types a password, and after a manual test from the Fingerprints page. The reader's light blinks slowly while a window is asking for a password, so you know the reader will type when you touch it.")
+                Text("Shows a brief panel after you touch the sensor. The reader blinks green on success and red if the password could not be entered or the finger is unknown.")
             }
 
             Section {
@@ -61,10 +75,13 @@ struct SettingsPage: View {
                 Toggle(isOn: Binding(get: { model.showDockIcon }, set: model.setShowDockIcon)) {
                     Label("Show in Dock", systemImage: "dock.rectangle")
                 }
+                Toggle(isOn: Binding(get: { model.showMenuBarIcon }, set: model.setShowMenuBarIcon)) {
+                    Label("Show in Menu Bar", systemImage: "menubar.rectangle")
+                }
             } header: {
                 Text("General")
             } footer: {
-                Text("When the Dock icon is hidden, the app stays in the menu bar.")
+                Text("When the menu bar icon is hidden, open TouchUnlock again to show the window.")
             }
 
             Section {
@@ -74,14 +91,14 @@ struct SettingsPage: View {
                     Label("Bluetooth Settings", systemImage: "wave.3.right")
                 }
                 LabeledContent {
-                    Button("Forget", role: .destructive) { confirmForget = true }
+                    Button("Search Again") { confirmForget = true }
                 } label: {
-                    Label("Forget This Device", systemImage: "link.badge.plus")
+                    Label("Search for the Device Again", systemImage: "arrow.clockwise")
                 }
             } header: {
                 Text("Device")
             } footer: {
-                Text("Forgetting only makes the app look for a device again. It does not erase anything on the device.")
+                Text("Use this when the app cannot find the device, for example after pairing it again in Bluetooth settings. Nothing on the device is erased.")
             }
 
             Section {
@@ -91,32 +108,29 @@ struct SettingsPage: View {
                 } label: {
                     Label("Pair with This Mac", systemImage: "link")
                 }
-
-                // 折叠起来：配对是一次性设置，平时不该占着版面。
-                DisclosureGroup(isExpanded: $showPairingHelp) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        pairingStep(1, "Press and hold the button on the reader for more than 3 seconds.")
-                        pairingStep(2, "The light starts blinking quickly, which means it is in pairing mode.")
-                        pairingStep(3, "Pairing mode lasts about a minute, and a short press ends it early.")
-                        Label("Pairing again replaces the device this reader was bound to before.", systemImage: "exclamationmark.triangle")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                    .padding(.top, 6)
-                    .padding(.leading, 2)
-                } label: {
-                    Label("Enter Pairing Mode", systemImage: "light.beacon.max")
-                }
             } header: {
                 Text("Advanced")
             } footer: {
-                Text("Only needed when the reader has to learn this Mac again, for example after forgetting it in Bluetooth settings.")
+                Text("Needed only when the reader has to learn this Mac again, for example after it was forgotten in Bluetooth settings.")
+            }
+
+            Section(isExpanded: $showPairingHelp) {
+                pairingStep(1, "Press and hold the button on the reader for 3 seconds.")
+                pairingStep(2, "The light blinks quickly to confirm pairing mode.")
+                pairingStep(3, "Pairing mode lasts about a minute; a short press ends it early.")
+                Label("Pairing replaces the device this reader was bound to before.",
+                      systemImage: "exclamationmark.triangle.fill")
+                    .font(.callout)
+                    .foregroundStyle(.orange)
+                    .listRowBackground(Color.orange.opacity(0.10))
+            } header: {
+                Label("Enter Pairing Mode", systemImage: "light.beacon.max")
             }
 
             Section {
-                privacyRow("wifi.slash", "No network access. The app has no networking code.")
-                privacyRow("antenna.radiowaves.left.and.right", "Bluetooth is the only permission it asks for.")
-                privacyRow("key.fill", "The password copy stays in the keychain of this Mac.")
+                privacyRow("wifi.slash", "No network access. The app contains no networking code.")
+                privacyRow("lock.shield", "Uses Bluetooth to connect to the reader and Device Control and Data Access only when you touch the sensor.")
+                privacyRow("key.fill", "Each fingerprint's password stays in this Mac's keychain and is never sent over Bluetooth. The lock screen password is written only to the device.")
                 privacyRow("text.alignleft", "The log never contains passwords.")
             } header: {
                 Text("Privacy")
@@ -129,11 +143,15 @@ struct SettingsPage: View {
             }
         }
         .formStyle(.grouped)
-        .confirmationDialog("Forget this device?", isPresented: $confirmForget, titleVisibility: .visible) {
-            Button("Forget Device", role: .destructive) { model.forgetDevice() }
+        .onAppear { model.refreshSystemPermissions() }
+        .sheet(isPresented: $showLockPasswordSheet) {
+            LockScreenPasswordSheet(model: model)
+        }
+        .confirmationDialog("Search for the device again?", isPresented: $confirmForget, titleVisibility: .visible) {
+            Button("Search Again") { model.forgetDevice() }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("The app will search for a device again.")
+            Text("The app restarts its search. Nothing on the device is erased.")
         }
     }
 
@@ -145,16 +163,79 @@ struct SettingsPage: View {
         }
     }
 
-    /// 配对步骤：编号与正文按第一行基线对齐，编号列定宽，多行文本不缩进错位。
     private func pairingStep(_ index: Int, _ text: LocalizedStringKey) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
             Text(verbatim: "\(index)")
                 .font(.caption.weight(.semibold).monospacedDigit())
                 .foregroundStyle(.secondary)
-                .frame(width: 10, alignment: .trailing)
+                .frame(width: 20, height: 20)
+                .background(Circle().fill(Color.secondary.opacity(0.14)))
             Text(text)
                 .font(.callout)
                 .fixedSize(horizontal: false, vertical: true)
         }
+        .padding(.vertical, 2)
+    }
+}
+
+/// 将 Mac 登录密码一次性写入设备（用于锁屏解锁），不在本机钥匙串留副本。
+private struct LockScreenPasswordSheet: View {
+    let model: AppModel
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var input = ""
+    @State private var reveal = false
+
+    private var invalid: Bool { !input.isEmpty && !PasswordPolicy.isValid(input) }
+    private var canSave: Bool { !input.isEmpty && !invalid && model.isReady && !model.isSavingLockScreenPassword }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Label("Lock Screen Password", systemImage: "key.fill")
+                .font(.headline)
+            Text("Enter your Mac login password to write it to the device. Any enrolled finger will use it on the lock screen. This Mac does not keep a copy.")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Group {
+                if reveal {
+                    TextField("Mac login password", text: $input)
+                } else {
+                    SecureField("Mac login password", text: $input)
+                }
+            }
+            .textFieldStyle(.roundedBorder)
+            .textContentType(.password)
+            .onSubmit(save)
+
+            Toggle("Show Password", isOn: $reveal)
+
+            if invalid {
+                Text("Use printable ASCII only, up to \(PasswordPolicy.maxLength) characters.")
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+            }
+
+            HStack {
+                Spacer()
+                Button("Cancel") { dismiss() }
+                    .keyboardShortcut(.cancelAction)
+                Button("Save to Device", action: save)
+                    .buttonStyle(.borderedProminent)
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(!canSave)
+            }
+        }
+        .padding(22)
+        .frame(width: 430)
+    }
+
+    private func save() {
+        guard canSave else { return }
+        model.updateLockScreenPassword(input)
+        input = ""
+        reveal = false
+        dismiss()
     }
 }

@@ -111,15 +111,10 @@ public enum DeviceRequest: Equatable, Sendable, CustomStringConvertible {
     private struct IDBody: Encodable { var id: Int }
     private struct IndicatorBody: Encodable { var colorType: Int; var count: Int }
 
-    /// 复用编码器：与 PacketData 同样的理由，避免每条消息都新建一个 JSONEncoder。
-    private static let encoder: JSONEncoder = {
+    private static func json<T: Encodable>(_ value: T) throws -> String {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
-        return encoder
-    }()
-
-    private static func json<T: Encodable>(_ value: T) throws -> String {
-        String(decoding: try encoder.encode(value), as: UTF8.self)
+        return String(decoding: try encoder.encode(value), as: UTF8.self)
     }
 }
 
@@ -237,10 +232,8 @@ public enum DeviceEvent: Equatable, Sendable {
         var registeredIds: [Int]?
     }
 
-    private static let decoder = JSONDecoder()
-
     private static func decode<T: Decodable>(_ type: T.Type, _ text: String) -> T? {
-        try? decoder.decode(T.self, from: Data(text.utf8))
+        try? JSONDecoder().decode(T.self, from: Data(text.utf8))
     }
 
     /// 字段类型尚待真机验证，所以全部可缺省。
