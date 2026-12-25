@@ -75,10 +75,13 @@ struct SettingsPage: View {
                 Toggle(isOn: Binding(get: { model.showDockIcon }, set: model.setShowDockIcon)) {
                     Label("Show in Dock", systemImage: "dock.rectangle")
                 }
+                Toggle(isOn: Binding(get: { model.showMenuBarIcon }, set: model.setShowMenuBarIcon)) {
+                    Label("Show in Menu Bar", systemImage: "menubar.rectangle")
+                }
             } header: {
                 Text("General")
             } footer: {
-                Text("When the Dock icon is hidden, the app stays in the menu bar.")
+                Text("When the menu bar icon is hidden, open TouchUnlock again to show the window.")
             }
 
             Section {

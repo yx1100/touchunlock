@@ -1542,6 +1542,17 @@
         }
       }
     },
+    "Show in Menu Bar": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在菜单栏中显示"
+          }
+        }
+      }
+    },
     "Shows a brief panel after you touch the sensor. The reader blinks green on success and red if the password could not be entered or the finger is unknown.": {
       "extractionState": "manual",
       "localizations": {
@@ -1982,13 +1993,13 @@
         }
       }
     },
-    "When the Dock icon is hidden, the app stays in the menu bar.": {
+    "When the menu bar icon is hidden, open TouchUnlock again to show the window.": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "隐藏程序坞图标后，应用只留在菜单栏。"
+            "value": "隐藏菜单栏图标后，再次打开触达即可显示主界面。"
           }
         }
       }

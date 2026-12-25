@@ -100,6 +100,10 @@ final class AppModel {
     private(set) var launchAtLogin = SMAppService.mainApp.status == .enabled
     /// 是否在程序坞显示图标。默认显示；关闭后只留菜单栏图标。
     private(set) var showDockIcon = UserDefaults.standard.object(forKey: "TouchUnlock.showDockIcon") as? Bool ?? true
+    /// 是否在菜单栏显示图标。默认显示；隐藏后再次打开应用即可显示主窗口。
+    private(set) var showMenuBarIcon = UserDefaults.standard.object(forKey: "TouchUnlock.showMenuBarIcon") as? Bool ?? true
+    /// 由 `TouchUnlockApp` 注入的打开主窗口回调，供隐藏菜单栏图标后再次打开应用时拉起界面。
+    @ObservationIgnored var openMainWindow: (() -> Void)?
 
     @ObservationIgnored private let client = BLEClient()
     @ObservationIgnored private let monitor = MacStateMonitor()
@@ -778,6 +782,16 @@ final class AppModel {
         showDockIcon = on
         UserDefaults.standard.set(on, forKey: "TouchUnlock.showDockIcon")
         applyDockPolicy()
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    func setShowMenuBarIcon(_ on: Bool) {
+        showMenuBarIcon = on
+        UserDefaults.standard.set(on, forKey: "TouchUnlock.showMenuBarIcon")
+    }
+
+    func showMainWindow() {
+        openMainWindow?()
         NSApp.activate(ignoringOtherApps: true)
     }
 
